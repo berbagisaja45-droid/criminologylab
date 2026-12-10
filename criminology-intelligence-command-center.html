@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Criminology Intelligence Command Center — evidence-led crime data observatory, research workspace and transparent policy scenario laboratory.">
+<meta name="theme-color" content="#101f35">
+<title>Criminology Intelligence Command Center | Criminology Lab</title>
+<style>
+:root{--navy:#101f35;--blue:#24577c;--teal:#16766f;--gold:#c69a45;--bg:#f3f6f9;--card:#fff;--ink:#1b2938;--muted:#64748b;--line:#dce3ea;--red:#a84747}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}a{color:#155b86;text-decoration:none;font-weight:700}a:hover{text-decoration:underline}
+header{background:radial-gradient(circle at 88% 12%,#315675 0,transparent 34%),linear-gradient(120deg,#0b1729,#183b5b 68%,#17665f);color:#fff;padding:26px 18px 24px;border-bottom:3px solid var(--gold)}
+.wrap{max-width:1450px;margin:auto;padding:0 18px}.eyebrow{font-size:11px;letter-spacing:.15em;font-weight:800;color:#d6bd83;text-transform:uppercase}h1{font-size:clamp(26px,4vw,42px);line-height:1.1;margin:7px 0}header p{max-width:850px;color:#d8e7f2;margin:8px 0}
+.toplinks{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.toplinks a{display:inline-block;padding:9px 13px;border:1px solid #ffffff55;border-radius:9px;color:#fff;background:#ffffff12}
+main{padding:20px 0 42px}.notice{padding:12px 14px;border-left:4px solid var(--gold);background:#fff7e8;border-radius:8px;color:#654c1c;margin:12px 0;font-size:13px}.notice.good{border-color:var(--teal);background:#edf8f5;color:#185b52}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;position:sticky;top:0;z-index:10;background:#f3f6f9ed;padding:10px 0;border-bottom:1px solid var(--line);backdrop-filter:blur(9px)}
+nav button,.btn{border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);padding:9px 12px;font:700 12px system-ui;cursor:pointer}nav button.active,.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.view{display:none}.view.active{display:block}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:11px 0;box-shadow:0 4px 15px #10243a0a;min-width:0}.card h2{font-size:18px;color:var(--navy);margin:0 0 8px}.card h3{font-size:14px;color:var(--navy);margin:0 0 6px}
+.kpi{background:#f5f8fa;border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}.kpi strong{display:block;font-size:clamp(22px,3vw,30px);color:var(--blue);letter-spacing:-.03em}.kpi span{font-size:12px;color:var(--muted)}.kpi small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.muted,.small{color:var(--muted)}.small{font-size:12px}.tag{display:inline-block;padding:3px 8px;border-radius:99px;background:#e9eff4;color:#3b566e;font-size:10px;font-weight:800}.tag.warn{background:#fff0d7;color:#795214}.tag.ok{background:#e6f5ed;color:#176142}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;margin:12px 0}.field label{display:block;font-size:12px;font-weight:750;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:white;font:inherit;min-width:0}.field textarea{min-height:85px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.btn{font-size:12px}.btn:hover,nav button:hover{border-color:var(--gold)}
+.tablewrap{overflow:auto;max-height:390px;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#f0f4f7;color:var(--navy);position:sticky;top:0}
+.bar{height:10px;background:#e8eef3;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#24577c,#16766f)}
+.chart{width:100%;height:260px;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
+.module{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}.module p{font-size:12px;color:var(--muted);margin:4px 0}
+.split{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:#b8862d;display:inline-block}.dot.green{background:#16856e}
+footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);font-size:12px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{padding:0 11px}.grid,.grid.two{grid-template-columns:1fr}.card{padding:13px}nav{position:relative}.toplinks a{flex:1;text-align:center}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">Criminology Lab · Intelligence & Evidence Platform</div>
+<h1>Criminology Intelligence<br>Command Center</h1>
+<p>Pusat kerja terpadu untuk membaca indikator kriminalitas, menguji kualitas data, melakukan eksplorasi statistik, dan mengevaluasi skenario kebijakan secara transparan.</p>
+<div class="toplinks"><a href="./index.html">← Beranda Criminology Lab</a><a href="./criminology-data-observatory.html">Data Observatory</a><a href="./crime-analytics-laboratory.html">Research Analytics</a><a href="./indonesia-crime-gis.html">Crime GIS</a></div>
+</div></header>
+<div class="wrap"><main>
+<div class="notice"><b>Standar integritas:</b> angka contoh pada halaman ini adalah ilustrasi sintetis, bukan statistik resmi. Data yang diunggah diproses lokal di browser dan tidak dikirim ke server. Jangan unggah data pribadi, identitas korban, atau berkas perkara yang bersifat rahasia.</div>
+<nav aria-label="Command center modules">
+<button class="active" data-view="overview">Overview</button><button data-view="data">Data Quality & Import</button><button data-view="analytics">Research Analytics</button><button data-view="policy">Policy Simulator</button><button data-view="governance">Evidence Governance</button>
+</nav>
+<section class="view active" id="overview">
+<div class="grid">
+<div class="kpi"><strong id="kpiRows">0</strong><span>Observasi aktif</span><small id="kpiRowsNote">Belum ada dataset diimpor</small></div>
+<div class="kpi"><strong id="kpiVars">0</strong><span>Variabel terdeteksi</span><small>Kolom pada dataset aktif</small></div>
+<div class="kpi"><strong id="kpiMissing">—</strong><span>Kelengkapan data</span><small>Proporsi sel tidak kosong</small></div>
+<div class="kpi"><strong id="kpiSource">0</strong><span>Sumber terdokumentasi</span><small>Metadata sumber pada sesi ini</small></div>
+</div>
+<div class="split">
+<div class="card"><h2>Intelligence workspace</h2><p class="muted">Satu pintu menuju modul observatorium, analitik, spasial, publikasi, dan pembelajaran yang sudah tersedia di Criminology Lab.</p>
+<div class="grid two">
+<div class="module"><h3>Crime Observatory</h3><p>Indikator kriminalitas dan viktimologi Indonesia.</p><a href="./criminology-data-observatory.html">Buka observatorium →</a></div>
+<div class="module"><h3>Crime Trend Intelligence</h3><p>Eksplorasi perubahan indikator menurut waktu.</p><a href="./index.html#crimeTrend">Buka tren →</a></div>
+<div class="module"><h3>Spatial Intelligence</h3><p>GIS, hotspot, dan ekonometrika spasial.</p><a href="./spatial-criminology-lab.html">Buka analisis spasial →</a></div>
+<div class="module"><h3>Research & Publication</h3><p>Alur kerja riset dan penyiapan publikasi.</p><a href="./crime-research-publication-studio.html">Buka research studio →</a></div>
+</div></div>
+<div class="card"><h2>Dataset aktif</h2><div class="status"><i class="dot" id="datasetDot"></i><span id="datasetStatus">Menunggu impor dataset</span></div><p class="small" id="datasetDescription">Impor CSV pada tab Data Quality & Import untuk memulai analisis. File tetap berada di browser.</p><div class="actions"><button class="btn primary" data-goto="data">Impor dataset</button><button class="btn" data-goto="analytics">Buka analitik</button></div><div class="notice good">Desain evidence-first: setiap indikator harus membawa definisi, unit, periode, geografi, sumber, dan status verifikasi.</div></div>
+</div>
+<div class="card"><h2>Operating principles</h2><div class="grid">
+<div class="module"><h3>01 · Traceability</h3><p>Nilai dapat ditelusuri ke sumber, versi, dan waktu pengambilan.</p></div>
+<div class="module"><h3>02 · Reproducibility</h3><p>Definisi variabel, transformasi, dan asumsi analisis dicatat.</p></div>
+<div class="module"><h3>03 · Uncertainty</h3><p>Estimasi tidak diperlakukan sebagai kepastian atau fakta individual.</p></div>
+<div class="module"><h3>04 · Human oversight</h3><p>Analisis mendukung penilaian ahli, bukan menggantikan keputusan manusia.</p></div>
+</div></div>
+</section>
+<section class="view" id="data">
+<div class="card"><h2>Dataset intake & quality assurance</h2><p class="muted">Unggah CSV UTF-8. Sistem akan memeriksa struktur kolom, duplikasi baris, nilai kosong, dan tipe data yang dapat dikenali. Pemrosesan berlangsung di perangkat ini.</p>
+<div class="controls"><div class="field"><label for="csvFile">Pilih file CSV</label><input type="file" id="csvFile" accept=".csv,text/csv"></div><div class="field"><label for="delimiter">Pemisah kolom</label><select id="delimiter"><option value="auto">Deteksi otomatis</option><option value=",">Koma (,)</option><option value=";">Titik koma (;)</option><option value="\t">Tab</option></select></div><div class="field"><label for="datasetName">Nama dataset</label><input id="datasetName" placeholder="Contoh: indikator kriminalitas provinsi"></div></div>
+<div class="actions"><button class="btn primary" id="analyzeCsv">Validasi & muat dataset</button><button class="btn" id="downloadClean" disabled>Unduh CSV hasil parsing</button><button class="btn" id="clearData">Hapus dari sesi browser</button></div><div id="importMessage" class="small">Belum ada file yang diproses.</div></div>
+<div class="grid">
+<div class="kpi"><strong id="qRows">0</strong><span>Baris data</span></div><div class="kpi"><strong id="qCols">0</strong><span>Kolom</span></div><div class="kpi"><strong id="qDup">0</strong><span>Baris duplikat identik</span></div><div class="kpi"><strong id="qMissing">0</strong><span>Sel kosong</span></div>
+</div>
+<div class="card"><h2>Profil variabel</h2><div class="tablewrap"><table><thead><tr><th>Variabel</th><th>Tipe terdeteksi</th><th>Terisi</th><th>Kosong</th><th>Nilai unik</th><th>Contoh</th></tr></thead><tbody id="profileBody"><tr><td colspan="6" class="muted">Impor dataset untuk melihat profil.</td></tr></tbody></table></div></div>
+<div class="card"><h2>Preview data</h2><div class="tablewrap"><table><thead id="previewHead"></thead><tbody id="previewBody"><tr><td class="muted">Belum ada dataset.</td></tr></tbody></table></div></div>
+</section>
+<section class="view" id="analytics">
+<div class="card"><h2>Exploratory research analytics</h2><p class="muted">Pilih variabel numerik dari dataset yang diimpor. Keluaran merupakan statistik deskriptif dasar, bukan inferensi kausal.</p>
+<div class="controls"><div class="field"><label for="numericX">Variabel numerik</label><select id="numericX"><option value="">Impor dataset terlebih dahulu</option></select></div><div class="field"><label for="groupBy">Kelompok (opsional)</label><select id="groupBy"><option value="">Tanpa pengelompokan</option></select></div><div class="field"><label for="searchRows">Filter teks (opsional)</label><input id="searchRows" placeholder="Cari nilai pada baris"></div></div>
+<div class="grid"><div class="kpi"><strong id="aN">—</strong><span>N valid</span></div><div class="kpi"><strong id="aMean">—</strong><span>Rata-rata</span></div><div class="kpi"><strong id="aMedian">—</strong><span>Median</span></div><div class="kpi"><strong id="aSd">—</strong><span>Standar deviasi</span></div></div>
+<div class="split"><div class="card"><h3>Distribusi observasi</h3><canvas id="histChart" class="chart" width="900" height="300"></canvas></div><div class="card"><h3>Ringkasan kelompok</h3><div class="tablewrap"><table><thead><tr><th>Kelompok</th><th>N</th><th>Mean</th></tr></thead><tbody id="groupBody"><tr><td colspan="3">Pilih variabel untuk menghitung.</td></tr></tbody></table></div></div></div>
+<div class="notice">Interpretasi: distribusi dan ringkasan deskriptif tidak membuktikan hubungan sebab-akibat. Periksa definisi operasional, desain sampling, periode, paparan, denominator, dan kemungkinan bias pelaporan.</div></div>
+</section>
+<section class="view" id="policy">
+<div class="card"><h2>Criminal policy scenario laboratory</h2><p class="muted">Simulasi transparan berbasis parameter yang dapat diubah. Model ini ilustratif, bukan alat prediksi operasional dan bukan rekomendasi penindakan.</p>
+<div class="controls">
+<div class="field"><label for="baseRate">Indeks baseline (0–100)</label><input type="number" id="baseRate" min="0" max="100" value="50"></div>
+<div class="field"><label for="prevention">Investasi pencegahan (0–100)</label><input type="range" id="prevention" min="0" max="100" value="40"><output id="preventionOut">40</output></div>
+<div class="field"><label for="social">Investasi sosial & rehabilitasi (0–100)</label><input type="range" id="social" min="0" max="100" value="35"><output id="socialOut">35</output></div>
+<div class="field"><label for="justice">Kapasitas proses peradilan (0–100)</label><input type="range" id="justice" min="0" max="100" value="50"><output id="justiceOut">50</output></div>
+</div>
+<div class="grid"><div class="kpi"><strong id="scenarioIndex">—</strong><span>Indeks skenario ilustratif</span></div><div class="kpi"><strong id="scenarioChange">—</strong><span>Perubahan vs baseline</span></div><div class="kpi"><strong id="scenarioBalance">—</strong><span>Skor keseimbangan kebijakan</span></div><div class="kpi"><strong>3</strong><span>Dimensi intervensi</span></div></div>
+<div class="card"><h3>Logika model yang dapat diaudit</h3><p id="scenarioExplain" class="small">Model belum dihitung.</p><div class="bar"><i id="scenarioBar" style="width:50%"></i></div></div>
+<div class="notice">Koefisien pada kalkulator ini adalah bobot demonstrasi yang sengaja ditampilkan, bukan parameter yang diestimasi dari data Indonesia. Untuk riset kebijakan, gantikan dengan estimasi empiris, interval ketidakpastian, analisis sensitivitas, dan evaluasi eksternal.</div>
+</div>
+</section>
+<section class="view" id="governance">
+<div class="card"><h2>Evidence governance & verification registry</h2><p class="muted">Gunakan standar ini sebelum indikator dipublikasikan atau digunakan dalam artikel ilmiah dan policy brief.</p>
+<div class="tablewrap"><table><thead><tr><th>Elemen</th><th>Standar minimum</th><th>Gerbang publikasi</th></tr></thead><tbody>
+<tr><td>Source provenance</td><td>Nama lembaga, judul publikasi/tabel, URL, tanggal akses</td><td><span class="tag warn">Wajib</span></td></tr>
+<tr><td>Definition</td><td>Definisi operasional, numerator, denominator, unit</td><td><span class="tag warn">Wajib</span></td></tr>
+<tr><td>Time & geography</td><td>Periode referensi, kode wilayah, perubahan batas</td><td><span class="tag warn">Wajib</span></td></tr>
+<tr><td>Quality status</td><td>Verified, provisional, estimated, synthetic, missing</td><td><span class="tag warn">Wajib</span></td></tr>
+<tr><td>Reproducibility</td><td>Transformasi, skrip, versi data, catatan revisi</td><td><span class="tag ok">Direkomendasikan</span></td></tr>
+<tr><td>Privacy & ethics</td><td>Agregasi, minimisasi data, kontrol akses, risiko identifikasi</td><td><span class="tag warn">Wajib</span></td></tr>
+</tbody></table></div></div>
+<div class="grid two">
+<div class="card"><h2>Source hierarchy</h2><ol><li>Statistik resmi BPS dan publikasi pemerintah.</li><li>Dataset terbuka lembaga penegak hukum yang dipublikasikan secara sah.</li><li>Publikasi akademik dengan metode dan data yang dapat diperiksa.</li><li>Estimasi atau kompilasi pihak ketiga yang diberi label jelas.</li></ol></div>
+<div class="card"><h2>Responsible analytics</h2><ul><li>Gunakan data agregat dan anonim.</li><li>Jangan membuat profil risiko individu.</li><li>Jangan menyimpulkan kesalahan seseorang dari korelasi statistik.</li><li>Uji bias representasi, under-reporting, dan ketidakpastian.</li><li>Simpan audit trail untuk setiap revisi dataset.</li></ul></div>
+</div>
+</section>
+</main><footer>Criminology Lab · Intelligence Command Center · Client-side CSV workspace. Angka simulasi tidak mewakili kejadian kriminalitas aktual. <a href="./index.html">Kembali ke portal utama</a>.</footer></div>
+<script>
+(function(){
+'use strict';
+let headers=[],rows=[],rawCsv='',datasetLabel='';
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function go(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='analytics')runAnalytics();}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.view)));
+document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.goto)));
+function parseCSV(text,delim){
+ let d=delim;if(d==='auto'){const first=text.split(/\r?\n/,1)[0]||'';d=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];}
+ const out=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(c===d&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()!==''))out.push(row);row=[];cell='';}else cell+=c;}
+ row.push(cell);if(row.some(v=>v.trim()!==''))out.push(row);
+ if(!out.length)return {headers:[],rows:[]};const h=out.shift().map((v,i)=>v.trim()||'column_'+(i+1));return {headers:h,rows:out.map(r=>h.map((_,i)=>(r[i]??'').trim()))};
+}
+function numeric(v){if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null;}
+function profile(){
+ const n=rows.length,m=headers.length;let missing=0,dups=0;const seen=new Set();
+ rows.forEach(r=>{r.forEach(v=>{if(v.trim()==='')missing++;});const k=JSON.stringify(r);if(seen.has(k))dups++;seen.add(k);});
+ const total=n*m,complete=total?((total-missing)/total*100):0;
+ $('kpiRows').textContent=n.toLocaleString();$('kpiVars').textContent=m;$('kpiMissing').textContent=total?complete.toFixed(1)+'%':'—';$('kpiRowsNote').textContent=datasetLabel||'Dataset lokal';
+ $('qRows').textContent=n;$('qCols').textContent=m;$('qDup').textContent=dups;$('qMissing').textContent=missing;
+ $('datasetStatus').textContent=n+' baris · '+m+' variabel · '+(datasetLabel||'CSV lokal');$('datasetDot').className='dot green';$('datasetDescription').textContent='Dataset aktif hanya tersimpan pada memori sesi browser. Tidak ada unggahan ke server.';
+ $('kpiSource').textContent=datasetLabel?1:0;
+ $('profileBody').innerHTML=headers.map((h,j)=>{const vals=rows.map(r=>r[j]??'');const filled=vals.filter(v=>v.trim()!=='');const nums=filled.filter(v=>numeric(v)!==null).length;const type=filled.length&&nums===filled.length?'numeric':filled.length&&nums>0?'mixed':'text';return '<tr><td>'+esc(h)+'</td><td>'+type+'</td><td>'+filled.length+'</td><td>'+(n-filled.length)+'</td><td>'+new Set(filled).size+'</td><td>'+esc(filled.slice(0,2).join(' · '))+'</td></tr>';}).join('');
+ $('previewHead').innerHTML='<tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>';
+ $('previewBody').innerHTML=rows.slice(0,30).map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')||'<tr><td>Data kosong</td></tr>';
+ const num=headers.filter((h,j)=>rows.some(r=>numeric(r[j])!==null));$('numericX').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
+ $('groupBy').innerHTML='<option value="">Tanpa pengelompokan</option>'+headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+ $('downloadClean').disabled=!rows.length;runAnalytics();
+}
+$('analyzeCsv').addEventListener('click',async()=>{
+ const f=$('csvFile').files[0];if(!f){$('importMessage').textContent='Pilih file CSV terlebih dahulu.';return;}
+ try{rawCsv=await f.text();const p=parseCSV(rawCsv,$('delimiter').value);headers=p.headers;rows=p.rows;datasetLabel=$('datasetName').value.trim()||f.name;
+ if(!headers.length||!rows.length)throw new Error('File tidak memiliki header dan baris data yang dapat dibaca.');
+ profile();$('importMessage').innerHTML='<span class="tag ok">Parsed</span> '+esc(f.name)+' berhasil dibaca. Periksa profil dan preview sebelum analisis.';go('data');
+ }catch(e){$('importMessage').textContent='Gagal membaca CSV: '+e.message;}
+});
+$('clearData').addEventListener('click',()=>{headers=[];rows=[];rawCsv='';datasetLabel='';$('csvFile').value='';$('datasetDot').className='dot';$('datasetStatus').textContent='Menunggu impor dataset';$('datasetDescription').textContent='Impor CSV untuk memulai.';['kpiRows','kpiVars','qRows','qCols','qDup','qMissing'].forEach(id=>$(id).textContent='0');$('kpiMissing').textContent='—';$('kpiSource').textContent='0';$('profileBody').innerHTML='<tr><td colspan="6">Belum ada dataset.</td></tr>';$('previewHead').innerHTML='';$('previewBody').innerHTML='';$('numericX').innerHTML='<option value="">Impor dataset</option>';$('groupBy').innerHTML='<option value="">Tanpa pengelompokan</option>';$('downloadClean').disabled=true;$('importMessage').textContent='Dataset dihapus dari sesi browser.';drawHistogram([]);});
+$('downloadClean').addEventListener('click',()=>{const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download(csv,'criminology-lab-cleaned.csv','text/csv');});
+function download(content,name,type){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),500);}
+function median(a){const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):null;}
+function drawHistogram(values){
+ const c=$('histChart');if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#64748b';ctx.font='15px sans-serif';
+ if(!values.length){ctx.fillText('Impor dataset dan pilih variabel numerik',24,45);return;}
+ const min=Math.min(...values),max=Math.max(...values),bins=8,counts=Array(bins).fill(0);values.forEach(v=>{const i=max===min?0:Math.min(bins-1,Math.floor((v-min)/(max-min)*bins));counts[i]++;});
+ const peak=Math.max(...counts,1),left=45,base=h-42,usable=w-75,bw=usable/bins-9;ctx.strokeStyle='#dce3ea';ctx.beginPath();ctx.moveTo(left,18);ctx.lineTo(left,base);ctx.lineTo(w-15,base);ctx.stroke();
+ counts.forEach((v,i)=>{const bh=(base-35)*v/peak,x=left+8+i*(usable/bins);ctx.fillStyle='#28758a';ctx.fillRect(x,base-bh,bw,bh);ctx.fillStyle='#64748b';ctx.font='12px sans-serif';ctx.fillText(String(v),x,base-bh-7);});
+ ctx.fillText('Rentang nilai: '+min.toLocaleString()+' – '+max.toLocaleString(),left, h-12);
+}
+function runAnalytics(){
+ if(!rows.length){drawHistogram([]);return;}const col=$('numericX').value,j=headers.indexOf(col);if(j<0)return;
+ const term=$('searchRows').value.toLowerCase(),filtered=rows.filter(r=>!term||r.join(' ').toLowerCase().includes(term));const vals=filtered.map(r=>numeric(r[j])).filter(v=>v!==null);
+ const mean=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null,med=median(vals),sd=vals.length>1?Math.sqrt(vals.reduce((a,b)=>a+(b-mean)**2,0)/(vals.length-1)):null;
+ $('aN').textContent=vals.length;$('aMean').textContent=mean===null?'—':mean.toFixed(3);$('aMedian').textContent=med===null?'—':med.toFixed(3);$('aSd').textContent=sd===null?'—':sd.toFixed(3);drawHistogram(vals);
+ const g=headers.indexOf($('groupBy').value);if(g<0){$('groupBody').innerHTML='<tr><td colspan="3">Tanpa pengelompokan.</td></tr>';return;}
+ const map=new Map();filtered.forEach(r=>{const key=r[g]||'(kosong)',v=numeric(r[j]);if(v!==null){if(!map.has(key))map.set(key,[]);map.get(key).push(v);}});
+ $('groupBody').innerHTML=[...map.entries()].slice(0,60).map(([k,a])=>'<tr><td>'+esc(k)+'</td><td>'+a.length+'</td><td>'+ (a.reduce((x,y)=>x+y,0)/a.length).toFixed(3)+'</td></tr>').join('')||'<tr><td colspan="3">Tidak ada observasi numerik per kelompok.</td></tr>';
+}
+['numericX','groupBy','searchRows'].forEach(id=>$(id).addEventListener('input',runAnalytics));
+const ids=['prevention','social','justice'];
+function scenario(){const base=Math.max(0,Math.min(100,Number($('baseRate').value)||0)),p=Number($('prevention').value),s=Number($('social').value),j=Number($('justice').value);
+ ids.forEach(id=>$(id+'Out').textContent=$(id).value);
+ // Transparent illustrative coefficients only; never presented as empirically estimated.
+ const index=Math.max(0,Math.min(150,base*(1-.003*p-.0025*s-.001*j))),change=base?((index/base)-1)*100:0;
+ const balance=100-(Math.abs(p-s)+Math.abs(s-j)+Math.abs(j-p))/3;
+ $('scenarioIndex').textContent=index.toFixed(1);$('scenarioChange').textContent=(change>0?'+':'')+change.toFixed(1)+'%';$('scenarioBalance').textContent=balance.toFixed(1)+'/100';
+ $('scenarioBar').style.width=Math.max(0,Math.min(100,index))+'%';
+ $('scenarioExplain').textContent='Indeks ilustratif = baseline × [1 − (0,003 × pencegahan) − (0,0025 × sosial/rehabilitasi) − (0,001 × kapasitas peradilan)]. Hasil '+index.toFixed(1)+' dari baseline '+base.toFixed(1)+'. Koefisien demonstrasi, bukan estimasi empiris.';
+}
+[...ids,'baseRate'].forEach(id=>$(id).addEventListener('input',scenario));scenario();drawHistogram([]);
+})();
+</script>
+</body></html>
