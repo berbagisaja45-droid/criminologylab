@@ -418,55 +418,50 @@ nav:not(#gameLab nav):not(#dataGovernance nav) .spatial-nav-panel{
  nav:not(#gameLab nav):not(#dataGovernance nav)>.tab{font-size:9.5px!important;padding:6px 3px!important}
 }
 </style>
-</head><body>
+<style id="super-feature-navigation">
+.super-nav{flex:1 1 230px!important;min-width:0!important}
+.super-nav summary{white-space:normal!important;text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px}
+.super-nav .spatial-nav-panel{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.super-nav .spatial-nav-panel .tab{display:block;width:100%;min-height:0;padding:11px;text-align:left;white-space:normal;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font-size:12px;font-weight:750}
+.super-nav .spatial-nav-panel .tab.active{background:#e8f2f8;border-color:#9fbfd2;color:#123e5b}
+@media(max-width:600px){.super-nav{grid-column:1/-1!important}.super-nav .spatial-nav-panel{grid-template-columns:1fr!important}}
+</style></head><body>
 <header><div class="wrap"><div class="brandline"><div class="brandmark">CL</div><div class="pill">PUBLIC CRIMINOLOGY KNOWLEDGE PORTAL · CONTENT EDITION 1.2</div></div><h1>Criminology Lab</h1><p>Indonesia Crime Observatory · Quantitative Analytics · Game & Policy Simulation · Public Crime Knowledge</p></div></header>
 <div class="wrap">
-<nav>
-<a class="tab" href="./online-classroom.html" style="display:inline-block;text-decoration:none">Ruang Kuliah Online</a>
+<nav aria-label="Criminology Lab super features">
 <button class="tab active" data-tab="home">Beranda</button>
+<details class="spatial-nav super-nav"><summary>Crime Intelligence <span aria-hidden="true">⌄</span></summary><div class="spatial-nav-panel">
 <button class="tab" data-tab="observatory">Crime Observatory</button>
-<button class="tab" data-tab="crimeTrend">Crime Trend<br>Intelligence</button>
-<a class="tab" href="./criminology-data-intelligence.html" style="display:inline-block;text-decoration:none">Data Intelligence</a>
-<a class="tab" href="./criminology-intelligence-command-center.html" style="display:inline-block;text-decoration:none">Intelligence Command Center</a>
-<a class="tab" href="./crime-analytics-laboratory.html" style="display:inline-block;text-decoration:none">Crime Analytics</a>
-<a class="tab" href="./spatial-econometrics-laboratory.html" style="display:inline-block;text-decoration:none">Spatial Econometrics</a>
-<a class="tab" href="./spatial-data-manager.html" style="display:inline-block;text-decoration:none">Spatial Data Manager</a>
-<a class="tab" href="./indonesia-crime-gis.html" style="display:inline-block;text-decoration:none">Indonesia Crime GIS</a>
-<a class="tab" href="./crime-research-publication-studio.html" style="display:inline-block;text-decoration:none">Research & Publication</a>
-<a class="tab" href="./criminology-teaching-simulation-lab.html" style="display:inline-block;text-decoration:none">Teaching & Simulation</a>
-<a class="tab" href="./criminology-course-assessment-hub.html" style="display:inline-block;text-decoration:none">Course & Assessment</a>
-<a class="tab" href="./crime-data-research-pipeline.html" style="display:inline-block;text-decoration:none">Crime Data Pipeline</a>
-<a class="tab" href="https://berbagisaja45-droid.github.io/criminologylab/criminology-data-explorer.html" style="display:inline-block;text-decoration:none">Data Explorer</a>
-<details class="spatial-nav">
-<summary>Analisis Spasial <span aria-hidden="true">⌄</span></summary>
-<div class="spatial-nav-panel">
-<a href="https://berbagisaja45-droid.github.io/criminologylab/spatial-criminology-lab.html">
-<strong>A. Spatial Criminology Lab</strong>
-<span>Pemetaan wilayah, Global Moran's I, LISA, dan hotspot Getis-Ord Gi*.</span>
-</a>
-<a href="https://berbagisaja45-droid.github.io/criminologylab/spatial-econometrics-lab.html">
-<strong>B. Spatial Econometrics Lab</strong>
-<span>Estimasi SAR, SEM, dan SDM untuk menguji ketergantungan dan spillover spasial.</span>
-</a>
-<a href="https://berbagisaja45-droid.github.io/criminologylab/crime-hotspot-intelligence.html">
-<strong>C. Crime Hotspot Intelligence</strong>
-<span>Peta konsentrasi kejahatan, hotspot, coldspot, dan statistik spasial wilayah.</span>
-</a>
-</div>
-</details>
- <a class="tab"
-href="https://berbagisaja45-droid.github.io/criminologylab/criminology-public-overview.html"
-target="_blank" rel="noopener"
-style="display:inline-block;text-decoration:none">
-Public Overview
-</a>
-<button class="tab" data-tab="quant">Analisis Kuantitatif</button>
+<button class="tab" data-tab="crimeTrend">Crime Trend Intelligence</button>
+<a href="./criminology-data-intelligence.html"><strong>Data Intelligence</strong><span>Metadata dan katalog sumber kriminalitas.</span></a>
+<a href="./criminology-intelligence-command-center.html"><strong>Intelligence Command Center</strong><span>Ruang komando terpadu seluruh super fitur.</span></a>
+<a href="./crime-analytics-laboratory.html"><strong>Crime Analytics</strong><span>Statistik, eksplorasi, dan komparasi.</span></a>
+<a href="https://berbagisaja45-droid.github.io/criminologylab/criminology-public-overview.html"><strong>Public Overview</strong><span>Ringkasan publik observatorium.</span></a>
+<a href="./kajian-kriminologi-indonesia.html"><strong>Kajian Kriminologi Indonesia</strong><span>Kumpulan kajian dan konteks Indonesia.</span></a>
+</div></details>
+<details class="spatial-nav super-nav"><summary>Research & Spatial Intelligence <span aria-hidden="true">⌄</span></summary><div class="spatial-nav-panel">
+<a href="./spatial-econometrics-laboratory.html"><strong>Spatial Econometrics</strong><span>Model dan estimasi ekonometrika spasial.</span></a>
+<a href="./spatial-data-manager.html"><strong>Spatial Data Manager</strong><span>Pengelolaan geometri dan data wilayah.</span></a>
+<a href="./indonesia-crime-gis.html"><strong>Indonesia Crime GIS</strong><span>Peta tematik dan analisis geospasial.</span></a>
+<a href="./crime-data-research-pipeline.html"><strong>Crime Data Pipeline</strong><span>Alur penyiapan data penelitian.</span></a>
+<a href="https://berbagisaja45-droid.github.io/criminologylab/criminology-data-explorer.html"><strong>Data Explorer</strong><span>Penelusuran dataset dan indikator.</span></a>
+<a href="./crime-research-publication-studio.html"><strong>Research & Publication</strong><span>Penulisan dan diseminasi hasil riset.</span></a>
+<a href="./criminology-research-library.html"><strong>Research Library</strong><span>Rujukan dan bahan penelitian.</span></a>
+<a href="https://berbagisaja45-droid.github.io/criminologylab/spatial-criminology-lab.html"><strong>Spatial Criminology Lab</strong><span>Moran's I, LISA, dan hotspot analysis.</span></a>
+<a href="https://berbagisaja45-droid.github.io/criminologylab/spatial-econometrics-lab.html"><strong>Spatial Econometrics Lab</strong><span>SAR, SEM, dan SDM.</span></a>
+<a href="https://berbagisaja45-droid.github.io/criminologylab/crime-hotspot-intelligence.html"><strong>Crime Hotspot Intelligence</strong><span>Hotspot, coldspot, dan konsentrasi spasial.</span></a>
+</div></details>
+<details class="spatial-nav super-nav"><summary>Learning & Simulation <span aria-hidden="true">⌄</span></summary><div class="spatial-nav-panel">
+<a href="./online-classroom.html"><strong>Ruang Kuliah Online</strong><span>Ruang pembelajaran digital.</span></a>
+<a href="./criminology-teaching-simulation-lab.html"><strong>Teaching & Simulation</strong><span>Simulasi dan pembelajaran kriminologi.</span></a>
+<a href="./criminology-course-assessment-hub.html"><strong>Course & Assessment</strong><span>Pengelolaan evaluasi pembelajaran.</span></a>
 <button class="tab" data-tab="gameLab">Game & Simulasi</button>
+</div></details>
+<details class="spatial-nav super-nav"><summary>Knowledge & Collaboration <span aria-hidden="true">⌄</span></summary><div class="spatial-nav-panel">
 <button class="tab" data-tab="ask">Tanya Kriminologi</button>
-<a class="tab" href="./kajian-kriminologi-indonesia.html" style="display:inline-block;text-decoration:none">Kajian Kriminologi<br>Indonesia</a>
-<a class="tab" href="./criminology-research-library.html" style="display:inline-block;text-decoration:none">Research Library</a>
 <button class="tab" data-tab="references">Pusat Rujukan</button>
 <button class="tab" data-tab="dataInput">Input Data & Tim Kurator</button>
+</div></details>
 </nav>
 <main>
 <section class="panel active" id="home">
