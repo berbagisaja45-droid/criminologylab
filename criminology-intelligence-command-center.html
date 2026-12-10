@@ -172,7 +172,7 @@ function profile(){
 }
 $('analyzeCsv').addEventListener('click',async()=>{
  const f=$('csvFile').files[0];if(!f){$('importMessage').textContent='Pilih file CSV terlebih dahulu.';return;}
- try{rawCsv=await f.text();const p=parseCSV(rawCsv,$('delimiter').value);headers=p.headers;rows=p.rows;datasetLabel=$('datasetName').value.trim()||f.name;
+ try{rawCsv=await f.text();const p=parseCSV(rawCsv,$('delimiter').value);headers=p.headers;rows=p.rows;datasetLabel=$('datasetName').value.trim()||f.name;lastOls=null;$('exportOls').disabled=true;$('olsN').textContent='—';$('olsBeta').textContent='—';$('olsR2').textContent='—';$('olsSe').textContent='—';$('olsBody').innerHTML='<tr><td colspan="4">Jalankan estimasi untuk dataset aktif.</td></tr>';
  if(!headers.length||!rows.length)throw new Error('File tidak memiliki header dan baris data yang dapat dibaca.');
  profile();$('importMessage').innerHTML='<span class="tag ok">Parsed</span> '+esc(f.name)+' berhasil dibaca. Periksa profil dan preview sebelum analisis.';go('data');
  }catch(e){$('importMessage').textContent='Gagal membaca CSV: '+e.message;}
