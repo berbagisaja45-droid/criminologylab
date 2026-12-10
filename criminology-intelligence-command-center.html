@@ -40,7 +40,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <div class="wrap"><main>
 <div class="notice"><b>Standar integritas:</b> angka contoh pada halaman ini adalah ilustrasi sintetis, bukan statistik resmi. Data yang diunggah diproses lokal di browser dan tidak dikirim ke server. Jangan unggah data pribadi, identitas korban, atau berkas perkara yang bersifat rahasia.</div>
 <nav aria-label="Command center modules">
-<button class="active" data-view="overview">Overview</button><button data-view="data">Data Quality & Import</button><button data-view="analytics">Research Analytics</button><button data-view="policy">Policy Simulator</button><button data-view="governance">Evidence Governance</button>
+<button class="active" data-view="overview">Overview</button><button data-view="research">Research Intelligence</button><button data-view="crime">Crime Intelligence</button><button data-view="policy">Policy & Governance</button>
 </nav>
 <section class="view active" id="overview">
 <div class="grid">
@@ -53,9 +53,9 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <div class="card"><h2>Intelligence workspace</h2><p class="muted">Satu pintu menuju modul observatorium, analitik, spasial, publikasi, dan pembelajaran yang sudah tersedia di Criminology Lab.</p>
 <div class="grid two">
 <div class="module"><h3>Crime Observatory</h3><p>Indikator kriminalitas dan viktimologi Indonesia.</p><a href="./criminology-data-observatory.html">Buka observatorium →</a></div>
-<div class="module"><h3>Crime Trend Intelligence</h3><p>Eksplorasi perubahan indikator menurut waktu.</p><a href="./index.html#crimeTrend">Buka tren →</a></div>
-<div class="module"><h3>Spatial Intelligence</h3><p>GIS, hotspot, dan ekonometrika spasial.</p><a href="./spatial-criminology-lab.html">Buka analisis spasial →</a></div>
-<div class="module"><h3>Research & Publication</h3><p>Alur kerja riset dan penyiapan publikasi.</p><a href="./crime-research-publication-studio.html">Buka research studio →</a></div>
+<div class="module"><h3>Crime Analytics</h3><p>Eksplorasi statistik dan perbandingan wilayah.</p><a href="./crime-analytics-laboratory.html">Buka analitik →</a></div>
+<div class="module"><h3>Spatial Intelligence</h3><p>GIS dan pemetaan indikator kriminalitas.</p><a href="./indonesia-crime-gis.html">Buka GIS →</a></div>
+<div class="module"><h3>Research Workspace</h3><p>Impor data, uji kualitas, dan model dalam satu ruang kerja.</p><a href="#data" data-goto="research">Buka ruang riset →</a></div>
 </div></div>
 <div class="card"><h2>Dataset aktif</h2><div class="status"><i class="dot" id="datasetDot"></i><span id="datasetStatus">Menunggu impor dataset</span></div><p class="small" id="datasetDescription">Impor CSV pada tab Data Quality & Import untuk memulai analisis. File tetap berada di browser.</p><div class="actions"><button class="btn primary" data-goto="data">Impor dataset</button><button class="btn" data-goto="analytics">Buka analitik</button></div><div class="notice good">Desain evidence-first: setiap indikator harus membawa definisi, unit, periode, geografi, sumber, dan status verifikasi.</div></div>
 </div>
@@ -96,6 +96,15 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <div class="notice">Batasan: regresi bivariat tidak mengendalikan confounder, tidak membuktikan kausalitas, dan tidak mengatasi endogeneity, simultanitas, atau bias seleksi. Untuk inferensi kausal gunakan desain identifikasi yang sesuai dan validasi dengan perangkat statistik profesional.</div>
 </div>
 </section>
+<section class="view" id="crime">
+<div class="card"><h2>Crime Intelligence · satu pintu</h2><p class="muted">Satukan pemantauan indikator, analisis tren, dan pemetaan spasial. Setiap modul tetap mempertahankan sumber dan metodologinya; data dari sumber berbeda tidak digabung otomatis.</p>
+<div class="grid two">
+<div class="module"><h3>National Crime Observatory</h3><p>Indikator nasional, viktimologi, dan metadata sumber.</p><a href="./criminology-data-observatory.html">Buka observatorium →</a></div>
+<div class="module"><h3>Crime Analytics</h3><p>Statistik deskriptif, komparasi, dan eksplorasi dataset.</p><a href="./crime-analytics-laboratory.html">Buka laboratorium analitik →</a></div>
+<div class="module"><h3>Indonesia Crime GIS</h3><p>Join geometri dan data atribut, klasifikasi peta, dan ekspor.</p><a href="./indonesia-crime-gis.html">Buka GIS →</a></div>
+<div class="module"><h3>Research dataset workspace</h3><p>Impor CSV privat di browser, pemeriksaan kualitas, dan estimasi OLS bivariat.</p><a href="#data" data-goto="research">Buka workspace →</a></div>
+</div><div class="notice">Status integrasi: modul-modul ini disatukan melalui navigasi dan alur kerja. Koneksi data otomatis lintas modul belum diklaim; gunakan sumber, periode, definisi, dan unit analisis yang sepadan sebelum membandingkan hasil.</div></div>
+</section>
 <section class="view" id="policy">
 <div class="card"><h2>Criminal policy scenario laboratory</h2><p class="muted">Simulasi transparan berbasis parameter yang dapat diubah. Model ini ilustratif, bukan alat prediksi operasional dan bukan rekomendasi penindakan.</p>
 <div class="controls">
@@ -131,7 +140,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 let headers=[],rows=[],rawCsv='',datasetLabel='';
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function go(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='analytics')runAnalytics();}
+function go(id){const groups={overview:['overview'],research:['data','analytics'],crime:['crime'],policy:['policy','governance']};const visible=groups[id]||[id];document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',visible.includes(x.id)));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='research')runAnalytics();}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.goto)));
 function parseCSV(text,delim){
