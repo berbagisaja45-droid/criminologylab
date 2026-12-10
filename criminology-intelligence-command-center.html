@@ -210,7 +210,6 @@ function runAnalytics(){
  $('groupBody').innerHTML=[...map.entries()].slice(0,60).map(([k,a])=>'<tr><td>'+esc(k)+'</td><td>'+a.length+'</td><td>'+ (a.reduce((x,y)=>x+y,0)/a.length).toFixed(3)+'</td></tr>').join('')||'<tr><td colspan="3">Tidak ada observasi numerik per kelompok.</td></tr>';
 }
 ['numericX','groupBy','searchRows'].forEach(id=>$(id).addEventListener('input',runAnalytics));
-let lastOls=null;
 function estimateOls(){
  const yi=headers.indexOf($('olsY').value),xi=headers.indexOf($('olsX').value);
  if(yi<0||xi<0||yi===xi){$('olsDiagnostics').textContent='Pilih dua variabel numerik yang berbeda.';return;}
