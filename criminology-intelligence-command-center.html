@@ -82,6 +82,19 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <div class="grid"><div class="kpi"><strong id="aN">—</strong><span>N valid</span></div><div class="kpi"><strong id="aMean">—</strong><span>Rata-rata</span></div><div class="kpi"><strong id="aMedian">—</strong><span>Median</span></div><div class="kpi"><strong id="aSd">—</strong><span>Standar deviasi</span></div></div>
 <div class="split"><div class="card"><h3>Distribusi observasi</h3><canvas id="histChart" class="chart" width="900" height="300"></canvas></div><div class="card"><h3>Ringkasan kelompok</h3><div class="tablewrap"><table><thead><tr><th>Kelompok</th><th>N</th><th>Mean</th></tr></thead><tbody id="groupBody"><tr><td colspan="3">Pilih variabel untuk menghitung.</td></tr></tbody></table></div></div></div>
 <div class="notice">Interpretasi: distribusi dan ringkasan deskriptif tidak membuktikan hubungan sebab-akibat. Periksa definisi operasional, desain sampling, periode, paparan, denominator, dan kemungkinan bias pelaporan.</div></div>
+<div class="card" id="modelStudio">
+<h2>Econometric Model Studio · Bivariate OLS</h2>
+<p class="muted">Estimasi regresi linear sederhana dengan pasangan observasi lengkap. Standard error HC1 (heteroskedasticity-consistent) ditampilkan untuk koefisien slope; inferensi menggunakan pendekatan normal 95% dan perlu kehati-hatian pada sampel kecil.</p>
+<div class="controls">
+<div class="field"><label for="olsY">Outcome (Y)</label><select id="olsY"><option value="">Impor dataset</option></select></div>
+<div class="field"><label for="olsX">Predictor (X)</label><select id="olsX"><option value="">Impor dataset</option></select></div>
+</div>
+<div class="actions"><button class="btn primary" id="runOls">Estimasi model</button><button class="btn" id="exportOls" disabled>Ekspor hasil JSON</button></div>
+<div class="grid"><div class="kpi"><strong id="olsN">—</strong><span>N pasangan lengkap</span></div><div class="kpi"><strong id="olsBeta">—</strong><span>Koefisien slope</span></div><div class="kpi"><strong id="olsR2">—</strong><span>R-squared</span></div><div class="kpi"><strong id="olsSe">—</strong><span>HC1 standard error</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Parameter</th><th>Estimate</th><th>HC1 SE</th><th>95% CI (aproks.)</th></tr></thead><tbody id="olsBody"><tr><td colspan="4">Pilih Y dan X, lalu jalankan estimasi.</td></tr></tbody></table></div>
+<p class="small" id="olsDiagnostics">Diagnostik model belum tersedia.</p>
+<div class="notice">Batasan: regresi bivariat tidak mengendalikan confounder, tidak membuktikan kausalitas, dan tidak mengatasi endogeneity, simultanitas, atau bias seleksi. Untuk inferensi kausal gunakan desain identifikasi yang sesuai dan validasi dengan perangkat statistik profesional.</div>
+</div>
 </section>
 <section class="view" id="policy">
 <div class="card"><h2>Criminal policy scenario laboratory</h2><p class="muted">Simulasi transparan berbasis parameter yang dapat diubah. Model ini ilustratif, bukan alat prediksi operasional dan bukan rekomendasi penindakan.</p>
@@ -141,6 +154,9 @@ function profile(){
  $('previewHead').innerHTML='<tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>';
  $('previewBody').innerHTML=rows.slice(0,30).map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')||'<tr><td>Data kosong</td></tr>';
  const num=headers.filter((h,j)=>rows.some(r=>numeric(r[j])!==null));$('numericX').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
+ $('olsY').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
+ $('olsX').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
+ if(num.length>1)$('olsX').selectedIndex=1;
  $('groupBy').innerHTML='<option value="">Tanpa pengelompokan</option>'+headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
  $('downloadClean').disabled=!rows.length;runAnalytics();
 }
@@ -151,7 +167,7 @@ $('analyzeCsv').addEventListener('click',async()=>{
  profile();$('importMessage').innerHTML='<span class="tag ok">Parsed</span> '+esc(f.name)+' berhasil dibaca. Periksa profil dan preview sebelum analisis.';go('data');
  }catch(e){$('importMessage').textContent='Gagal membaca CSV: '+e.message;}
 });
-$('clearData').addEventListener('click',()=>{headers=[];rows=[];rawCsv='';datasetLabel='';$('csvFile').value='';$('datasetDot').className='dot';$('datasetStatus').textContent='Menunggu impor dataset';$('datasetDescription').textContent='Impor CSV untuk memulai.';['kpiRows','kpiVars','qRows','qCols','qDup','qMissing'].forEach(id=>$(id).textContent='0');$('kpiMissing').textContent='—';$('kpiSource').textContent='0';$('profileBody').innerHTML='<tr><td colspan="6">Belum ada dataset.</td></tr>';$('previewHead').innerHTML='';$('previewBody').innerHTML='';$('numericX').innerHTML='<option value="">Impor dataset</option>';$('groupBy').innerHTML='<option value="">Tanpa pengelompokan</option>';$('downloadClean').disabled=true;$('importMessage').textContent='Dataset dihapus dari sesi browser.';drawHistogram([]);});
+$('clearData').addEventListener('click',()=>{headers=[];rows=[];rawCsv='';datasetLabel='';$('csvFile').value='';$('datasetDot').className='dot';$('datasetStatus').textContent='Menunggu impor dataset';$('datasetDescription').textContent='Impor CSV untuk memulai.';['kpiRows','kpiVars','qRows','qCols','qDup','qMissing'].forEach(id=>$(id).textContent='0');$('kpiMissing').textContent='—';$('kpiSource').textContent='0';$('profileBody').innerHTML='<tr><td colspan="6">Belum ada dataset.</td></tr>';$('previewHead').innerHTML='';$('previewBody').innerHTML='';$('numericX').innerHTML='<option value="">Impor dataset</option>';$('olsY').innerHTML='<option value="">Impor dataset</option>';$('olsX').innerHTML='<option value="">Impor dataset</option>';$('olsN').textContent='—';$('olsBeta').textContent='—';$('olsR2').textContent='—';$('olsSe').textContent='—';$('olsBody').innerHTML='<tr><td colspan="4">Dataset dihapus.</td></tr>';$('olsDiagnostics').textContent='Diagnostik model belum tersedia.';$('exportOls').disabled=true;$('groupBy').innerHTML='<option value="">Tanpa pengelompokan</option>';$('downloadClean').disabled=true;$('importMessage').textContent='Dataset dihapus dari sesi browser.';drawHistogram([]);});
 $('downloadClean').addEventListener('click',()=>{const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download(csv,'criminology-lab-cleaned.csv','text/csv');});
 function download(content,name,type){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),500);}
 function median(a){const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):null;}
@@ -173,6 +189,29 @@ function runAnalytics(){
  $('groupBody').innerHTML=[...map.entries()].slice(0,60).map(([k,a])=>'<tr><td>'+esc(k)+'</td><td>'+a.length+'</td><td>'+ (a.reduce((x,y)=>x+y,0)/a.length).toFixed(3)+'</td></tr>').join('')||'<tr><td colspan="3">Tidak ada observasi numerik per kelompok.</td></tr>';
 }
 ['numericX','groupBy','searchRows'].forEach(id=>$(id).addEventListener('input',runAnalytics));
+let lastOls=null;
+function estimateOls(){
+ const yi=headers.indexOf($('olsY').value),xi=headers.indexOf($('olsX').value);
+ if(yi<0||xi<0||yi===xi){$('olsDiagnostics').textContent='Pilih dua variabel numerik yang berbeda.';return;}
+ const pairs=rows.map(r=>[numeric(r[xi]),numeric(r[yi])]).filter(p=>p[0]!==null&&p[1]!==null),n=pairs.length;
+ if(n<4){$('olsDiagnostics').textContent='Minimal empat pasangan observasi lengkap diperlukan untuk estimasi dan diagnostik dasar.';return;}
+ const mx=pairs.reduce((a,p)=>a+p[0],0)/n,my=pairs.reduce((a,p)=>a+p[1],0)/n;
+ const sxx=pairs.reduce((a,p)=>a+(p[0]-mx)**2,0),syy=pairs.reduce((a,p)=>a+(p[1]-my)**2,0),sxy=pairs.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0);
+ if(sxx===0){$('olsDiagnostics').textContent='Predictor tidak memiliki variasi; model tidak dapat diestimasi.';return;}
+ const beta=sxy/sxx,alpha=my-beta*mx,res=pairs.map(p=>p[1]-alpha-beta*p[0]);
+ const sse=res.reduce((a,e)=>a+e*e,0),r2=syy?1-sse/syy:0;
+ // HC1 sandwich covariance for slope in intercept + one-regressor OLS.
+ const hc0=pairs.reduce((a,p,i)=>{const dx=p[0]-mx;return a+dx*dx*res[i]*res[i];},0)/(sxx*sxx);
+ const se=Math.sqrt(Math.max(0,hc0*n/(n-2))),lo=beta-1.96*se,hi=beta+1.96*se,t=se?beta/se:null;
+ const corr=syy? sxy/Math.sqrt(sxx*syy):null;
+ $('olsN').textContent=n;$('olsBeta').textContent=beta.toFixed(5);$('olsR2').textContent=r2.toFixed(4);$('olsSe').textContent=se.toFixed(5);
+ $('olsBody').innerHTML='<tr><td>Intercept</td><td>'+alpha.toFixed(5)+'</td><td>—</td><td>—</td></tr><tr><td>Slope: '+esc($('olsX').value)+'</td><td>'+beta.toFixed(5)+'</td><td>'+se.toFixed(5)+'</td><td>['+lo.toFixed(5)+', '+hi.toFixed(5)+']</td></tr>';
+ $('olsDiagnostics').textContent='Pearson r = '+(corr===null?'—':corr.toFixed(4))+' · t aproks. = '+(t===null?'—':t.toFixed(3))+' · SSE = '+sse.toFixed(4)+'. Interval 95% memakai aproksimasi normal ±1,96; bukan pengganti inferensi t dengan derajat bebas dan pemeriksaan asumsi.';
+ lastOls={model:'Bivariate OLS with HC1 slope standard error',outcome:$('olsY').value,predictor:$('olsX').value,n,intercept:alpha,slope:beta,r_squared:r2,hc1_slope_se:se,approx_ci95:[lo,hi],pearson_r:corr,sse,limitations:'Associational only; no controls or causal identification.'};
+ $('exportOls').disabled=false;
+}
+$('runOls').addEventListener('click',estimateOls);
+$('exportOls').addEventListener('click',()=>{if(lastOls)download(JSON.stringify(lastOls,null,2),'criminology-lab-ols-results.json','application/json');});
 const ids=['prevention','social','justice'];
 function scenario(){const base=Math.max(0,Math.min(100,Number($('baseRate').value)||0)),p=Number($('prevention').value),s=Number($('social').value),j=Number($('justice').value);
  ids.forEach(id=>$(id+'Out').textContent=$(id).value);
