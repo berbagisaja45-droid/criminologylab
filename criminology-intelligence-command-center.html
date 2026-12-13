@@ -267,6 +267,42 @@ $('ontoCompareRun').addEventListener('click',ontologyCompare);ontologyLoad();
 
 
 
+// Spatial data readiness audit and opt-in GeoJSON export.
+
+let lastSpatialAudit=null,lastSpatialFeatures=[];
+function runSpatialAudit(){
+ if(!headers.length){$('spatialStatus').textContent='Belum ada dataset aktif.';return;}
+ const li=headers.indexOf($('spatialLat').value),oi=headers.indexOf($('spatialLon').value),ui=headers.indexOf($('spatialUnit').value),ti=headers.indexOf($('spatialTime').value);
+ if(li<0||oi<0||li===oi){$('spatialStatus').textContent='Pilih kolom latitude dan longitude yang berbeda.';return;}
+ const features=[],anomalies=[],coords=new Map(),keys=new Map();let missing=0,nonNumeric=0,outRange=0,within=0,swapped=0;
+ const inID=(a,b)=>a>=-11.5&&a<=6.5&&b>=95&&b<=141;
+ rows.forEach((r,i)=>{
+  const a=String(r[li]??'').trim(),b=String(r[oi]??'').trim(),lat=a===''?NaN:Number(a),lon=b===''?NaN:Number(b),unit=ui>=0?String(r[ui]??'').trim():'',period=ti>=0?String(r[ti]??'').trim():'';
+  const issue=[];
+  if(!a||!b){missing++;issue.push('Koordinat kosong');}
+  else if(!Number.isFinite(lat)||!Number.isFinite(lon)){nonNumeric++;issue.push('Koordinat non-numerik');}
+  else if(lat < -90||lat > 90||lon < -180||lon > 180){outRange++;issue.push('Di luar rentang global');}
+  else{
+   const ck=lat.toFixed(6)+','+lon.toFixed(6);coords.set(ck,(coords.get(ck)||0)+1);
+   if(inID(lat,lon))within++;else if(inID(lon,lat)){swapped++;issue.push('Kemungkinan sumbu tertukar');}else issue.push('Di luar rentang kasar Indonesia');
+   features.push({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{source_row:i+2,unit:unit||null,period:period||null}});
+  }
+  if(ui>=0&&ti>=0&&unit&&period){const k=unit+'|'+period;keys.set(k,(keys.get(k)||0)+1);}
+  if(issue.length&&anomalies.length<100)anomalies.push({row:i+2,unit,issue:issue.join('; ')});
+ });
+ const dupPairs=[...coords.values()].filter(n=>n>1).length,dupRows=[...coords.values()].reduce((n,c)=>n+Math.max(0,c-1),0),dupKeys=[...keys.values()].filter(n=>n>1).length;
+ const findings=[['Total baris',rows.length,'Record diperiksa.'],['Koordinat numerik valid',features.length,'Valid pada rentang global.'],['Koordinat kosong',missing,'Periksa kelengkapan sumber.'],['Koordinat non-numerik',nonNumeric,'Periksa format angka.'],['Di luar rentang global',outRange,'Periksa pemetaan kolom dan nilai.'],['Dalam rentang kasar Indonesia',within,'Bounding box kasar, bukan polygon resmi.'],['Kandidat sumbu tertukar',swapped,'Perlu pemeriksaan manual.'],['Pasangan koordinat berulang',dupPairs,'Lokasi sama dapat wajar.'],['Baris koordinat berulang tambahan',dupRows,'Bukan otomatis kesalahan.'],['Kunci unit-periode duplikat',dupKeys,'Hanya jika kedua kolom dipilih.']];
+ lastSpatialFeatures=features;lastSpatialAudit={dataset:datasetLabel||null,rows:rows.length,columns:{latitude:headers[li],longitude:headers[oi],unit:ui>=0?headers[ui]:null,period:ti>=0?headers[ti]:null},counts:{valid_global:features.length,missing,non_numeric:nonNumeric,out_of_global_range:outRange,within_coarse_indonesia_bbox:within,possible_swapped:swapped,duplicate_coordinate_pairs:dupPairs,extra_duplicate_coordinate_rows:dupRows,duplicate_unit_period_keys:dupKeys},findings,limitations:['Bounding box Indonesia bukan batas administrasi resmi.','Valid numerik tidak membuktikan koordinat benar.','Koordinat berulang tidak otomatis salah.','Tidak ada profiling individu atau inferensi identitas.','GeoJSON memuat koordinat dan properti unit/periode terpilih.']};
+ $('spatialValid').textContent=features.length;$('spatialInvalid').textContent=missing+nonNumeric+outRange;$('spatialDuplicate').textContent=dupPairs;$('spatialIndonesia').textContent=within;
+ $('spatialFindings').innerHTML=findings.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+x[1]+'</td><td>'+esc(x[2])+'</td></tr>').join('');
+ $('spatialAnomalies').innerHTML=anomalies.map(x=>'<tr><td>'+x.row+'</td><td>'+esc(x.unit)+'</td><td>'+esc(x.issue)+'</td></tr>').join('')||'<tr><td colspan="3">Tidak ada anomali pada sampel tampilan.</td></tr>';
+ $('spatialStatus').textContent='Audit selesai: '+features.length+' koordinat valid dari '+rows.length+' baris; '+swapped+' kandidat sumbu tertukar dan '+dupRows+' baris koordinat berulang.';
+ $('exportSpatialAudit').disabled=false;$('exportGeoJson').disabled=!features.length;
+}
+function exportSpatialAudit(){if(lastSpatialAudit)download(JSON.stringify(lastSpatialAudit,null,2),'criminology-lab-spatial-readiness-audit.json','application/json');}
+function exportSpatialGeoJson(){if(lastSpatialAudit&&lastSpatialFeatures.length)download(JSON.stringify({type:'FeatureCollection',name:datasetLabel||'spatial_dataset',features:lastSpatialFeatures},null,2),'criminology-lab-spatial-data.geojson','application/geo+json');}
+$('runSpatialAudit').addEventListener('click',runSpatialAudit);$('exportSpatialAudit').addEventListener('click',exportSpatialAudit);$('exportGeoJson').addEventListener('click',exportSpatialGeoJson);
+
 // Temporal Intelligence: time coverage, panel integrity and definition drift.
 let lastTemporalAudit=null;
 function parseTemporalPeriod(value,grain){
