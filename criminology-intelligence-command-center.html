@@ -283,6 +283,49 @@ $('ontoCompareRun').addEventListener('click',ontologyCompare);ontologyLoad();
 
 
 
+// National Crime Data Warehouse: explicit mapping, validation and canonical export.
+
+let lastWarehouseRecords=[],lastWarehouseAudit=null;
+function runWarehouse(){
+ if(!headers.length){$('whStatus').textContent='Belum ada dataset aktif.';return;}
+ const map={indicator:$('whIndicator').value,region:$('whRegion').value,period:$('whPeriod').value,value:$('whValue').value,agency:$('whAgency').value,unit:$('whUnit').value,denominator:$('whDenominator').value,definition:$('whDefinition').value,source:$('whSource').value};
+ const required=['indicator','region','period','value'],missing=required.filter(k=>!map[k]);
+ if(missing.length){$('whStatus').textContent='Pemetaan wajib belum lengkap: '+missing.join(', ')+'.';return;}
+ const ix={};Object.keys(map).forEach(k=>ix[k]=headers.indexOf(map[k]));
+ const candidates=[],issues=[],groups=new Map();let blank=0,badValue=0,negative=0,missingUnit=0,missingDenominator=0;
+ rows.forEach((r,i)=>{
+  const rec={source_agency:ix.agency>=0?String(r[ix.agency]??'').trim():'',source_reference:ix.source>=0?String(r[ix.source]??'').trim():'',indicator_name:String(r[ix.indicator]??'').trim(),geography:String(r[ix.region]??'').trim(),reference_period:String(r[ix.period]??'').trim(),value:numeric(r[ix.value]),measurement_unit:ix.unit>=0?String(r[ix.unit]??'').trim():'',denominator:ix.denominator>=0?String(r[ix.denominator]??'').trim():'',operational_definition:ix.definition>=0?String(r[ix.definition]??'').trim():'',verification_status:$('whStatus').value,source_row:i+2};
+  const problem=[];['indicator_name','geography','reference_period'].forEach(k=>{if(!rec[k])problem.push(k+' kosong');});
+  if(rec.value===null){badValue++;problem.push('nilai bukan numerik/kosong');}
+  if(problem.length)blank++;
+  if(rec.value!==null&&rec.value<0)negative++;
+  if(!rec.measurement_unit)missingUnit++;
+  if(/rate|persen|persentase|rasio/i.test(rec.indicator_name)&&!rec.denominator)missingDenominator++;
+  const key=[rec.source_agency,rec.geography,rec.reference_period,rec.indicator_name].join('\u001f');
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push({rec,problem});
+  candidates.push({rec,problem,key});
+ });
+ const duplicateKeys=[...groups.values()].filter(a=>a.length>1),duplicateRows=duplicateKeys.reduce((n,a)=>n+a.length,0);
+ const output=[];
+ candidates.forEach(x=>{
+  if(x.problem.length){if(issues.length<100)issues.push({row:x.rec.source_row,problem:x.problem.join('; ')});return;}
+  if(groups.get(x.key).length>1){if(issues.length<100)issues.push({row:x.rec.source_row,problem:'Kunci indikator-wilayah-periode-sumber duplikat'});return;}
+  output.push(x.rec);
+ });
+ const warnings=negative+missingUnit+missingDenominator;
+ const findings=[['Baris input',rows.length,'Jumlah observasi sumber.'],['Record canonical diterima',output.length,'Lolos validasi wajib dan tidak memiliki kunci duplikat.'],['Record ditolak',rows.length-output.length,'Periksa contoh masalah.'],['Kunci duplikat',duplicateKeys.length,'Seluruh baris pada kunci berulang dikeluarkan dari hasil canonical.'],['Baris pada kunci duplikat',duplicateRows,'Duplikasi perlu resolusi berdasarkan sumber.'],['Nilai negatif',negative,'Peringatan saja; interpretasikan menurut indikator.'],['Satuan kosong',missingUnit,'Metadata satuan perlu dilengkapi.'],['Denominator kosong pada indikator rate',missingDenominator,'Rate tidak dapat dibandingkan tanpa basis yang jelas.'],['Nilai nonnumerik/kosong',badValue,'Perbaiki nilai atau tandai sebagai missing secara eksplisit.']];
+ lastWarehouseRecords=output;lastWarehouseAudit={standard:'criminology-lab.national-crime-data-warehouse',schema_version:'1.0.0',created_at:new Date().toISOString(),dataset:datasetLabel||null,mapping:map,verification_status:$('whStatus').value,input_rows:rows.length,accepted_rows:output.length,rejected_rows:rows.length-output.length,duplicate_keys:duplicateKeys.length,duplicate_rows:duplicateRows,warning_counts:{negative_values:negative,missing_units:missingUnit,missing_rate_denominators:missingDenominator},findings,issues:issues.slice(0,100),guardrails:['Pemetaan kolom ditentukan pengguna.','Nama indikator yang mirip tidak membuktikan definisi setara.','Tidak ada imputasi, konversi unit otomatis, atau penggabungan kategori otomatis.','Semua record pada kunci duplikat dikeluarkan agar tidak memilih observasi secara arbitrer.','Status verifikasi adalah metadata pilihan pengguna, bukan verifikasi otomatis.','Sumber dan data mentah tidak dikirim ke server.']};
+ $('whAccepted').textContent=output.length;$('whRejected').textContent=rows.length-output.length;$('whDuplicates').textContent=duplicateKeys.length;$('whWarnings').textContent=warnings;
+ $('whFindings').innerHTML=findings.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+x[1]+'</td><td>'+esc(x[2])+'</td></tr>').join('');
+ $('whIssues').innerHTML=issues.map(x=>'<tr><td>'+x.row+'</td><td>'+esc(x.problem)+'</td></tr>').join('')||'<tr><td colspan="2">Tidak ada record bermasalah.</td></tr>';
+ $('whPreview').innerHTML=output.slice(0,100).map(x=>'<tr><td>'+esc(x.indicator_name)+'</td><td>'+esc(x.geography)+'</td><td>'+esc(x.reference_period)+'</td><td>'+x.value+'</td><td>'+esc(x.measurement_unit)+'</td><td>'+esc(x.source_agency||x.source_reference)+'</td></tr>').join('')||'<tr><td colspan="6">Tidak ada record yang lolos.</td></tr>';
+ $('whStatus').textContent='Normalisasi selesai: '+output.length+' record canonical diterima dari '+rows.length+' baris. '+duplicateRows+' baris berada pada kunci duplikat dan tidak dimasukkan.';
+ $('exportWarehouse').disabled=!output.length;$('exportWarehouseAudit').disabled=false;
+}
+function exportWarehouse(){if(!lastWarehouseRecords.length)return;const cols=['source_agency','source_reference','indicator_name','geography','reference_period','value','measurement_unit','denominator','operational_definition','verification_status','source_row'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(','),...lastWarehouseRecords.map(r=>cols.map(k=>q(r[k])).join(','))].join('\r\n');download(csv,'criminology-lab-national-crime-warehouse.csv','text/csv');}
+function exportWarehouseAudit(){if(lastWarehouseAudit)download(JSON.stringify(lastWarehouseAudit,null,2),'criminology-lab-warehouse-validation.json','application/json');}
+$('runWarehouse').addEventListener('click',runWarehouse);$('exportWarehouse').addEventListener('click',exportWarehouse);$('exportWarehouseAudit').addEventListener('click',exportWarehouseAudit);
+
 // Spatial data readiness audit and opt-in GeoJSON export.
 
 let lastSpatialAudit=null,lastSpatialFeatures=[];
