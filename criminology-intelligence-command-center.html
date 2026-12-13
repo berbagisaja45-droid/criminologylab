@@ -266,6 +266,52 @@ $('ontoClear').addEventListener('click',()=>{if(!confirm('Kosongkan seluruh regi
 $('ontoCompareRun').addEventListener('click',ontologyCompare);ontologyLoad();
 
 
+
+// Temporal Intelligence: time coverage, panel integrity and definition drift.
+let lastTemporalAudit=null;
+function parseTemporalPeriod(value,grain){
+ const raw=String(value??'').trim();if(!raw)return null;
+ let y=null,m=null,match=raw.match(/^(19|20|21)\d{2}$/);if(match)y=Number(raw);
+ if(y===null){match=raw.match(/((?:19|20|21)\d{2})[-/.](0?[1-9]|1[0-2])(?:[-/.]\d{1,2})?/);if(match){y=Number(match[1]);m=Number(match[2]);}}
+ if(y===null){match=raw.match(/(?:^|\D)(0?[1-9]|1[0-2])[-/.]((?:19|20|21)\d{2})(?:\D|$)/);if(match){m=Number(match[1]);y=Number(match[2]);}}
+ if(y===null)return null;
+ const useMonth=grain==='month'||(grain==='auto'&&m!==null);
+ return {key:useMonth?y+'-'+String(m||1).padStart(2,'0'):String(y),year:y,month:useMonth?(m||1):null,ordinal:useMonth?y*12+(m||1)-1:y,grain:useMonth?'month':'year'};
+}
+function runTemporalAudit(){
+ if(!headers.length){$('temporalStatus').textContent='Belum ada dataset aktif.';return;}
+ const ti=headers.indexOf($('temporalTime').value);if(ti<0){$('temporalStatus').textContent='Pilih kolom waktu yang valid.';return;}
+ const ui=headers.indexOf($('temporalUnit').value),mi=headers.indexOf($('temporalMeasure').value),grain=$('temporalGrain').value,agg=$('temporalAggregation').value;
+ const parsed=rows.map((r,index)=>({row:r,index,period:parseTemporalPeriod(r[ti],grain),unit:ui>=0?String(r[ui]??'').trim():'',value:mi>=0?numeric(r[mi]):null})).filter(x=>x.period);
+ if(!parsed.length){$('temporalStatus').textContent='Tidak ditemukan periode dengan format tahun atau bulan yang dikenali. Periksa format kolom waktu.';return;}
+ const actualGrain=parsed[0].period.grain,periods=[...new Set(parsed.map(x=>x.period.key))].sort((a,b)=>parseTemporalPeriod(a,actualGrain).ordinal-parseTemporalPeriod(b,actualGrain).ordinal),pmap=new Map();
+ parsed.forEach(x=>{if(!pmap.has(x.period.key))pmap.set(x.period.key,[]);pmap.get(x.period.key).push(x);});
+ const first=parseTemporalPeriod(periods[0],actualGrain),last=parseTemporalPeriod(periods[periods.length-1],actualGrain),expected=last.ordinal-first.ordinal+1,gaps=[];
+ for(let n=first.ordinal;n<=last.ordinal;n++){const key=actualGrain==='month'?Math.floor(n/12)+'-'+String(n%12+1).padStart(2,'0'):String(n);if(!pmap.has(key))gaps.push(key);}
+ const unitSet=new Set(parsed.map(x=>x.unit).filter(Boolean)),dups=[];
+ if(ui>=0){const seen=new Map();parsed.forEach(x=>{const k=x.unit+'|'+x.period.key;seen.set(k,(seen.get(k)||0)+1);});seen.forEach((n,k)=>{if(n>1)dups.push({key:k,count:n});});}
+ const series=periods.map(key=>{const arr=pmap.get(key),values=arr.map(x=>x.value).filter(v=>v!==null),sum=values.reduce((a,b)=>a+b,0);return {period:key,observations:arr.length,unique_units:new Set(arr.map(x=>x.unit).filter(Boolean)).size,valid_values:values.length,aggregate:values.length?(agg==='sum'?sum:sum/values.length):null};});
+ const changes=[];
+ if(ui>=0&&mi>=0){const byUnit=new Map();parsed.filter(x=>x.unit&&x.value!==null).forEach(x=>{if(!byUnit.has(x.unit))byUnit.set(x.unit,[]);byUnit.get(x.unit).push(x);});byUnit.forEach((arr,unit)=>{arr.sort((a,b)=>a.period.ordinal-b.period.ordinal);for(let i=1;i<arr.length;i++){const prev=arr[i-1],cur=arr[i],pct=prev.value===0?null:(cur.value-prev.value)/Math.abs(prev.value)*100;changes.push({unit,period:cur.period.key,previous_period:prev.period.key,previous_value:prev.value,current_value:cur.value,change:cur.value-prev.value,change_percent:pct,consecutive:cur.period.ordinal-prev.period.ordinal===1});}});}
+ const irregular=changes.filter(x=>!x.consecutive).length;
+ const report={standard:'criminology-lab.temporal-intelligence-audit',version:'1.0.0',generated_at:new Date().toISOString(),dataset:{name:$('datasetName').value||datasetLabel||'',id:datasetId||'',rows:rows.length,columns:headers.length,time_variable:headers[ti],unit_variable:ui>=0?headers[ui]:null,measure_variable:mi>=0?headers[mi]:null,aggregation:agg},period_grain:actualGrain,summary:{valid_time_rows:parsed.length,unparsed_time_rows:rows.length-parsed.length,observed_periods:periods.length,expected_periods_in_span:expected,missing_periods:gaps.length,duplicate_unit_period_keys:dups.length,unique_units:unitSet.size,nonconsecutive_changes:irregular},periods:series,missing_periods:gaps,duplicate_unit_periods:dups,changes,guardrails:['Time parsing accepts year and common year-month/date formats only; ambiguous formats are not inferred.','Missing periods are gaps inside observed minimum and maximum, not proof of missing required observations.','Changes are descriptive and not causal.','No population, exposure, boundary or reporting-regime adjustment is applied.','A zero baseline makes percentage change undefined.','Raw row-level records are not included in this report.']};
+ lastTemporalAudit=report;
+ $('temporalCoverage').textContent=periods[0]+'–'+periods[periods.length-1];$('temporalGaps').textContent=gaps.length;$('temporalDuplicates').textContent=dups.length;$('temporalUnits').textContent=unitSet.size;
+ $('temporalSeriesBody').innerHTML=series.map(x=>'<tr><td>'+esc(x.period)+'</td><td>'+x.observations+'</td><td>'+x.unique_units+'</td><td>'+(x.aggregate===null?'—':x.aggregate.toFixed(3))+'</td></tr>').join('');
+ $('temporalChangeBody').innerHTML=changes.slice(0,250).map(x=>'<tr><td>'+esc(x.unit)+'</td><td>'+esc(x.period)+'</td><td>'+x.previous_value+'</td><td>'+x.current_value+'</td><td>'+(x.change_percent===null?'—':x.change_percent.toFixed(2)+'%')+(x.consecutive?'':' · gap')+'</td></tr>').join('')||'<tr><td colspan="5">Pilih unit panel dan variabel numerik untuk menghitung perubahan.</td></tr>';
+ $('temporalStatus').textContent='Audit selesai: '+parsed.length+' baris waktu valid dari '+rows.length+' baris; '+periods.length+' periode teramati; '+gaps.length+' gap pada rentang; '+dups.length+' kunci unit-periode duplikat; '+irregular+' perubahan tidak berurutan. Granularitas '+actualGrain+'.';
+ $('exportTemporalAudit').disabled=false;$('exportTemporalCsv').disabled=false;
+}
+function exportTemporalAudit(){if(lastTemporalAudit)download(JSON.stringify(lastTemporalAudit,null,2),'criminology-lab-temporal-intelligence-audit.json','application/json');}
+function exportTemporalCsv(){if(!lastTemporalAudit)return;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';download(['period,observations,unique_units,valid_values,aggregate',...lastTemporalAudit.periods.map(x=>[x.period,x.observations,x.unique_units,x.valid_values,x.aggregate].map(q).join(','))].join('\r\n'),'criminology-lab-temporal-series.csv','text/csv');}
+function renderDefinitionLedger(){
+ const snapshots=ontologyHistory.filter(h=>h.snapshot&&h.indicator_id).sort((a,b)=>String(a.timestamp).localeCompare(String(b.timestamp))),byId=new Map();
+ snapshots.forEach(h=>{if(!byId.has(h.indicator_id))byId.set(h.indicator_id,[]);byId.get(h.indicator_id).push(h);});
+ const fields=['name','canonical_concept_id','operational_definition','source_agency','source_document','source_url','reference_period','geographic_level','measurement_unit','unit_of_analysis','denominator','license','evidence_status'],out=[];
+ byId.forEach((arr,id)=>{for(let i=0;i<arr.length;i++){const cur=arr[i],prev=arr[i-1],changed=prev?fields.filter(k=>String(prev.snapshot?.[k]??'')!==String(cur.snapshot?.[k]??'')):[];if(prev||cur.action==='create'||cur.action==='delete')out.push({id,version:cur.version,timestamp:cur.timestamp,action:cur.action,changed,summary:cur.summary||''});}});
+ $('definitionLedgerBody').innerHTML=out.slice(-200).reverse().map(x=>'<tr><td>'+esc(x.id)+'</td><td>v'+esc(x.version)+'<br><small>'+esc(x.timestamp)+'</small></td><td>'+esc(x.changed.join(', ')||'Tidak ada perubahan metadata terdeteksi')+'</td><td>'+esc(x.action+' · '+x.summary)+'</td></tr>').join('')||'<tr><td colspan="4">Belum ada snapshot metadata pada riwayat.</td></tr>';
+}
+$('runTemporalAudit').addEventListener('click',runTemporalAudit);$('exportTemporalAudit').addEventListener('click',exportTemporalAudit);$('exportTemporalCsv').addEventListener('click',exportTemporalCsv);$('refreshDefinitionLedger').addEventListener('click',renderDefinitionLedger);
 // Dataset-to-Evidence Auditor: deterministic, conservative linkage checks.
 let lastEvidenceAudit=null;
 function normEvidenceText(v){return String(v??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');}
