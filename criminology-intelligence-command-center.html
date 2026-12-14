@@ -114,6 +114,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <div class="tablewrap"><table><thead><tr><th>Diagnostik</th><th>Hasil</th><th>Interpretasi</th></tr></thead><tbody id="pdBody"><tr><td colspan="3">Pilih unit dan periode untuk memulai audit.</td></tr></tbody></table></div>
 <p class="small" id="pdMessage">Audit tidak menghapus atau mengubah dataset. Periode diperlakukan sebagai label; sistem tidak menyimpulkan urutan kalender dari label yang tidak dikenali.</p>
 </div>
+<div class="card" id="spatialEconometrics">
+<h2>Spatial Econometrics Lab · Global Moran's I & LISA Explorer</h2>
+<p class="muted">Uji autokorelasi spasial menggunakan data wilayah dan edge-list bobot spasial yang disediakan peneliti. Sistem tidak membentuk tetangga dari koordinat secara otomatis.</p>
+<div class="notice">Kebutuhan input: CSV data wilayah dengan satu nilai per wilayah untuk satu periode, serta CSV bobot spasial dengan kolom asal, tujuan, dan bobot. Gunakan kode wilayah konsisten. Bobot harus nonnegatif; self-loop diabaikan. Inferensi permutation adalah uji global, bukan bukti kausal.</div>
+<div class="controls"><div class="field"><label for="swFile">Unggah edge-list bobot spasial *</label><input id="swFile" type="file" accept=".csv,text/csv"></div><div class="field"><label for="swSource">Kolom wilayah asal</label><select id="swSource" disabled><option value="">Unggah edge-list</option></select></div><div class="field"><label for="swTarget">Kolom wilayah tetangga</label><select id="swTarget" disabled><option value="">Unggah edge-list</option></select></div><div class="field"><label for="swWeight">Kolom bobot</label><select id="swWeight" disabled><option value="">Unggah edge-list</option></select></div><div class="field"><label for="swRegion">Kolom kode wilayah pada data *</label><select id="swRegion"><option value="">Pilih wilayah</option></select></div><div class="field"><label for="swValue">Variabel numerik *</label><select id="swValue"><option value="">Pilih variabel</option></select></div><div class="field"><label for="swPeriod">Periode (opsional)</label><select id="swPeriod"><option value="">Tidak difilter</option></select></div></div>
+<div class="actions"><button class="btn primary" id="runMoran">Hitung Moran's I + 999 permutasi</button><button class="btn" id="exportMoran" disabled>Ekspor hasil spasial JSON</button></div>
+<div class="grid"><div class="kpi"><strong id="spN">—</strong><span>Wilayah terpasangkan</span></div><div class="kpi"><strong id="spI">—</strong><span>Global Moran's I</span></div><div class="kpi"><strong id="spP">—</strong><span>Pseudo p-value</span></div><div class="kpi"><strong id="spIso">—</strong><span>Wilayah tanpa tetangga</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Kuadran LISA deskriptif</th><th>Jumlah wilayah</th><th>Makna posisi</th></tr></thead><tbody id="spLisaBody"><tr><td colspan="3">Hasil belum dihitung.</td></tr></tbody></table></div>
+<p class="small" id="spMessage">Unggah bobot spasial dan pilih pemetaan variabel. Pseudo p-value memakai (ekstrem + 1)/(permutasi + 1). Kuadran LISA ditampilkan sebagai klasifikasi deskriptif, bukan signifikansi lokal.</p>
+</div>
 <div class="card" id="rateStandardizer">
 <h2>Crime Rate Standardization & Exposure Analytics</h2>
 <p class="muted">Ubah jumlah kejadian menjadi angka kejadian per 100.000 penduduk menggunakan denominator yang dipilih secara eksplisit. Satu baris keluaran mempertahankan wilayah, periode, hitungan, populasi, dan indikator sumber.</p>
@@ -254,6 +264,7 @@ function profile(){
  initDictionary();
  populateRateSelectors();
  populatePanelAuditSelectors();
+ populateSpatialDataSelectors();
  const n=rows.length,m=headers.length;let missing=0,dups=0;const seen=new Set();
  rows.forEach(r=>{r.forEach(v=>{if(v.trim()==='')missing++;});const k=JSON.stringify(r);if(seen.has(k))dups++;seen.add(k);});
  const total=n*m,complete=total?((total-missing)/total*100):0;lastQuality={rows:n,columns:m,missing_cells:missing,duplicate_rows:dups,completeness_percent:Number(complete.toFixed(3)),parse_diagnostics:parseDiagnostics||null,manifest_validation:manifestValidation||null};
@@ -652,6 +663,47 @@ function estimateOls(){
 }
 $('runOls').addEventListener('click',estimateOls);
 $('exportOls').addEventListener('click',()=>{if(lastOls)download(JSON.stringify(lastOls,null,2),'criminology-lab-ols-results.json','application/json');});
+let spatialWeightTable=null,lastMoran=null;
+function populateSpatialDataSelectors(){
+ const defs=[['swRegion','Pilih wilayah',false],['swValue','Pilih variabel numerik',true],['swPeriod','Tidak difilter',false]];
+ defs.forEach(([id,placeholder,num])=>{const el=$(id),old=el.value;el.innerHTML='<option value="">'+placeholder+'</option>';headers.forEach((h,j)=>{const v=rows.map(r=>(r[j]??'').trim()).filter(x=>x!=='');if(num&&(!v.length||v.some(x=>numeric(x)===null)))return;const o=document.createElement('option');o.value=h;o.textContent=h;el.appendChild(o);});if([...el.options].some(o=>o.value===old))el.value=old;});
+}
+$('swFile').addEventListener('change',async e=>{
+ const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{const parsed=parseCSV(await f.text(),'auto');if(parsed.headers.length<3||!parsed.rows.length)throw new Error('File harus memiliki header dan baris edge-list.');spatialWeightTable=parsed;[['swSource','Kolom asal'],['swTarget','Kolom tujuan'],['swWeight','Kolom bobot']].forEach(([id,label])=>{const el=$(id),old=el.value;el.innerHTML='<option value="">'+label+'</option>';parsed.headers.forEach(h=>{const o=document.createElement('option');o.value=h;o.textContent=h;el.appendChild(o);});el.disabled=false;if([...el.options].some(o=>o.value===old))el.value=old;});$('spMessage').textContent='Edge-list dimuat: '+parsed.rows.length+' baris, '+parsed.headers.length+' kolom. Pilih kolom asal, tujuan, dan bobot.';}catch(err){spatialWeightTable=null;$('spMessage').textContent='Gagal membaca edge-list: '+err.message;}
+});
+function seededRandom(seed){let x=seed>>>0;return()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function runMoran(){
+ if(!spatialWeightTable){$('spMessage').textContent='Unggah edge-list bobot spasial terlebih dahulu.';return;}
+ const wi=['swSource','swTarget','swWeight'].map(id=>spatialWeightTable.headers.indexOf($(id).value)),di=['swRegion','swValue'].map(id=>headers.indexOf($(id).value)),pi=headers.indexOf($('swPeriod').value);
+ if(wi.some(x=>x<0)||di.some(x=>x<0)||new Set(wi).size!==3||di[0]===di[1]||(pi>=0&&di.includes(pi))){$('spMessage').textContent='Pilih pemetaan kolom yang valid dan tidak tumpang tindih.';return;}
+ const period=$('swPeriod').value,regionCol=di[0],valueCol=di[1],dataMap=new Map(),duplicateRegions=[];
+ rows.forEach(r=>{const region=String(r[regionCol]??'').trim(),p=pi>=0?String(r[pi]??'').trim():'';if(!region||(pi>=0&&p!==period))return;const value=numeric(r[valueCol]);if(value===null)return;if(dataMap.has(region))duplicateRegions.push(region);else dataMap.set(region,value);});
+ if(duplicateRegions.length){$('spMessage').textContent='Analisis dihentikan: ada '+duplicateRegions.length+' wilayah duplikat pada pemetaan/periode terpilih. Pilih satu periode atau bersihkan duplikasi.';return;}
+ const edgeMap=new Map(),source=wi[0],target=wi[1],weight=wi[2],labels=new Set(dataMap.keys());let invalidWeights=0,unknownEdges=0,selfLoops=0;
+ spatialWeightTable.rows.forEach(r=>{const a=String(r[source]??'').trim(),b=String(r[target]??'').trim(),w=numeric(r[weight]);if(!a||!b||w===null||w<0){invalidWeights++;return;}if(a===b){selfLoops++;return;}if(!labels.has(a)||!labels.has(b)){unknownEdges++;return;}const k=a+'\u001f'+b;edgeMap.set(k,(edgeMap.get(k)||0)+w);});
+ const units=[...dataMap.keys()].sort(),n=units.length;if(n<3){$('spMessage').textContent='Diperlukan minimal tiga wilayah dengan nilai valid.';return;}
+ const index=new Map(units.map((u,i)=>[u,i])),outgoing=Array.from({length:n},()=>[]),rawEdges=[...edgeMap.entries()].map(([k,w])=>{const[a,b]=k.split('\u001f');return{a:index.get(a),b:index.get(b),w};}).filter(e=>e.w>0);
+ rawEdges.forEach(e=>outgoing[e.a].push(e));
+ outgoing.forEach(list=>{const sum=list.reduce((a,e)=>a+e.w,0);if(sum>0)list.forEach(e=>e.w/=sum);});
+ const isolates=outgoing.map((x,i)=>x.length?null:units[i]).filter(Boolean),S0=outgoing.filter(x=>x.length).length;
+ if(!S0||!rawEdges.length){$('spMessage').textContent='Tidak ada bobot positif yang menghubungkan wilayah terpasangkan. Periksa edge-list dan kode wilayah.';return;}
+ const values=units.map(u=>dataMap.get(u)),mean=values.reduce((a,b)=>a+b,0)/n,z=values.map(v=>v-mean),den=z.reduce((a,b)=>a+b*b,0);
+ if(den<=1e-14){$('spMessage').textContent='Variabel konstan; Moran I tidak terdefinisi.';return;}
+ const numerator=v=>outgoing.reduce((sum,list,i)=>sum+list.reduce((a,e)=>a+e.w*v[i]*v[e.b],0),0),I=n/S0*numerator(z)/den;
+ const permutations=999,rand=seededRandom(20261214),permuted=z.slice();let extreme=0;
+ for(let b=0;b<permutations;b++){for(let i=n-1;i>0;i--){const j=Math.floor(rand()*(i+1));[permuted[i],permuted[j]]=[permuted[j],permuted[i]];}if(Math.abs(n/S0*numerator(permuted)/den)>=Math.abs(I)-1e-12)extreme++;}
+ const p=(extreme+1)/(permutations+1),lag=z.map((_,i)=>outgoing[i].reduce((a,e)=>a+e.w*z[e.b],0)),m2=den/n;
+ const lisa=units.map((u,i)=>({region:u,quadrant:z[i]>=0?(lag[i]>=0?'HH':'HL'):(lag[i]>=0?'LH':'LL'),localI:z[i]*lag[i]/m2})),counts={HH:0,HL:0,LH:0,LL:0};lisa.forEach(x=>counts[x.quadrant]++);
+ const expected=-1/(n-1),variance=values.reduce((a,v)=>a+(v-mean)**2,0)/n;
+ lastMoran={generated_at:new Date().toISOString(),method:'Global Moran I with row-standardized directed edge-list weights; 999 random permutations',mapping:{region:headers[regionCol],value:headers[valueCol],period:pi>=0?headers[pi]:null,period_value:period||null,weight_source_columns:spatialWeightTable.headers.filter((_,i)=>wi.includes(i))},summary:{n,edges:rawEdges.length,isolates,non_isolates:S0,global_morans_i:I,randomization_pseudo_p:p,permutations,extreme_permutations:extreme,expected_i_under_randomization:expected,mean,variance,invalid_weight_rows:invalidWeights,edges_outside_analysis_universe:unknownEdges,self_loops_ignored:selfLoops,lisa_quadrant_counts:counts},lisa_descriptive:lisa,notes:['Pseudo p-value is conditional on supplied weights and exchangeability under the permutation null.','LISA quadrants are descriptive only; no local significance tests or multiple-testing correction are computed.','Directed edge-list weights are row-standardized; directionality is retained.','Moran association is not causal and is sensitive to spatial weights specification.']};
+ $('spN').textContent=n;$('spI').textContent=I.toFixed(4);$('spP').textContent=p.toFixed(4);$('spIso').textContent=isolates.length;
+ $('spLisaBody').innerHTML=[['HH','High–High','Nilai tinggi dikelilingi nilai tinggi'],['LL','Low–Low','Nilai rendah dikelilingi nilai rendah'],['HL','High–Low','Nilai tinggi dikelilingi nilai rendah'],['LH','Low–High','Nilai rendah dikelilingi nilai tinggi']].map(([q,label,meaning])=>'<tr><td>'+label+'</td><td>'+counts[q]+'</td><td>'+meaning+'</td></tr>').join('');
+ $('spMessage').textContent='Moran I = '+I.toFixed(4)+'; pseudo p = '+p.toFixed(4)+' ('+permutations+' permutasi; seed tetap untuk reproduksibilitas). Ekspektasi acak -1/(n−1) = '+expected.toFixed(4)+'. Bobot positif '+rawEdges.length+' edge; isolates '+isolates.length+'; bobot invalid '+invalidWeights+'; edge di luar universe '+unknownEdges+'; self-loop diabaikan '+selfLoops+'. LISA hanya klasifikasi kuadran deskriptif.';
+ $('exportMoran').disabled=false;
+}
+$('runMoran').addEventListener('click',runMoran);
+$('exportMoran').addEventListener('click',()=>{if(lastMoran)download(JSON.stringify(lastMoran,null,2),'criminology-spatial-autocorrelation-audit.json','application/json');});
 let lastPanelAudit=null;
 function populatePanelAuditSelectors(){
  const configs=[['pdUnit','Pilih unit',false],['pdTime','Pilih periode',false],['pdMeasure','Tanpa variabel',true]];
