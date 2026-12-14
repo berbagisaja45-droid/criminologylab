@@ -96,6 +96,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <p class="small" id="olsDiagnostics">Diagnostik model belum tersedia.</p>
 <div class="notice">Batasan: regresi bivariat tidak mengendalikan confounder, tidak membuktikan kausalitas, dan tidak mengatasi endogeneity, simultanitas, atau bias seleksi. Untuk inferensi kausal gunakan desain identifikasi yang sesuai dan validasi dengan perangkat statistik profesional.</div>
 </div>
+<div class="card" id="panelStudio">
+<h2>Panel Econometrics Lab · Two-Way Fixed Effects</h2>
+<p class="muted">Estimasi satu predictor dengan unit fixed effects dan time fixed effects. Standard error dikelompokkan pada unit panel. Duplikasi unit-periode dikeluarkan seluruhnya; model tidak melakukan imputasi.</p>
+<div class="controls"><div class="field"><label for="feUnit">Unit panel *</label><select id="feUnit"><option value="">Pilih unit</option></select></div><div class="field"><label for="feTime">Periode *</label><select id="feTime"><option value="">Pilih periode</option></select></div><div class="field"><label for="feY">Outcome (Y) *</label><select id="feY"><option value="">Pilih outcome</option></select></div><div class="field"><label for="feX">Predictor (X) *</label><select id="feX"><option value="">Pilih predictor</option></select></div></div>
+<div class="actions"><button class="btn primary" id="runFE">Estimasi two-way FE</button><button class="btn" id="exportFE" disabled>Ekspor hasil FE JSON</button></div>
+<div class="grid"><div class="kpi"><strong id="feN">—</strong><span>Observasi estimasi</span></div><div class="kpi"><strong id="feUnits">—</strong><span>Unit panel</span></div><div class="kpi"><strong id="fePeriods">—</strong><span>Periode</span></div><div class="kpi"><strong id="feBeta">—</strong><span>Koefisien X</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Parameter</th><th>Estimate</th><th>Cluster SE (unit)</th><th>95% CI aproks.</th></tr></thead><tbody id="feBody"><tr><td colspan="4">Pilih unit, periode, Y, X, lalu estimasi.</td></tr></tbody></table></div>
+<p class="small" id="feDiagnostics">Diagnostik panel belum tersedia.</p>
+<div class="notice">Koefisien adalah asosiasi within-unit setelah mengendalikan perbedaan tetap antarunit dan guncangan waktu bersama. Bukan otomatis kausal. Cluster-robust inference memerlukan jumlah cluster memadai; CI 95% memakai aproksimasi normal.</div>
+</div>
 </section>
 <section class="view" id="dictionary">
 <div class="card"><h2>National Crime Data Dictionary</h2><p class="muted">Bangun kamus variabel yang dapat direplikasi. Metadata di bawah melekat pada variabel dataset aktif dan dapat diekspor bersama manifest. Definisi tidak dibuat otomatis sebagai fakta: lengkapi dan verifikasi secara substantif.</p>
@@ -236,6 +246,15 @@ function profile(){
  const num=headers.filter((h,j)=>rows.some(r=>numeric(r[j])!==null));$('numericX').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
  $('olsY').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
  $('olsX').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
+ $('feY').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
+ $('feX').innerHTML=num.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')||'<option value="">Tidak ada variabel numerik</option>';
+ if(num.length>1)$('feX').selectedIndex=1;
+ $('feUnit').innerHTML='<option value="">Pilih unit</option>'+headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+ $('feTime').innerHTML='<option value="">Pilih periode</option>'+headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+ const feUnitGuess=headers.find(h=>/(^id$|unit|province|provinsi|polda|kabupaten|kota|region|wilayah|panel_id)/i.test(h));
+ const feTimeGuess=headers.find(h=>/(year|tahun|date|tanggal|period|periode|month|bulan|time|waktu)/i.test(h));
+ if(feUnitGuess)$('feUnit').value=feUnitGuess;if(feTimeGuess)$('feTime').value=feTimeGuess;
+
  if(num.length>1)$('olsX').selectedIndex=1;
  $('groupBy').innerHTML='<option value="">Tanpa pengelompokan</option>'+headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
  $('temporalTime').innerHTML='<option value="">Pilih kolom waktu</option>'+headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
