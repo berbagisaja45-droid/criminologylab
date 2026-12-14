@@ -547,6 +547,49 @@ function runAnalytics(){
  $('groupBody').innerHTML=[...map.entries()].slice(0,60).map(([k,a])=>'<tr><td>'+esc(k)+'</td><td>'+a.length+'</td><td>'+ (a.reduce((x,y)=>x+y,0)/a.length).toFixed(3)+'</td></tr>').join('')||'<tr><td colspan="3">Tidak ada observasi numerik per kelompok.</td></tr>';
 }
 ['numericX','groupBy','searchRows'].forEach(id=>$(id).addEventListener('input',runAnalytics));
+// Two-way fixed effects with unit-clustered sandwich covariance.
+
+let lastFEResult=null;
+function invertMatrix(a){
+ const n=a.length,m=a.map((row,i)=>row.concat(Array.from({length:n},(_,j)=>i===j?1:0)));
+ for(let c=0;c<n;c++){let pivot=c;for(let r=c+1;r<n;r++)if(Math.abs(m[r][c])>Math.abs(m[pivot][c]))pivot=r;if(Math.abs(m[pivot][c])<1e-10)return null;[m[c],m[pivot]]=[m[pivot],m[c]];const d=m[c][c];for(let j=0;j<2*n;j++)m[c][j]/=d;for(let r=0;r<n;r++){if(r===c)continue;const f=m[r][c];if(f!==0)for(let j=0;j<2*n;j++)m[r][j]-=f*m[c][j];}}
+ return m.map(row=>row.slice(n));
+}
+function matVec(a,v){return a.map(row=>row.reduce((sum,x,j)=>sum+x*v[j],0));}
+function runFE(){
+ const ui=headers.indexOf($('feUnit').value),ti=headers.indexOf($('feTime').value),yi=headers.indexOf($('feY').value),xi=headers.indexOf($('feX').value);
+ if([ui,ti,yi,xi].some(i=>i<0)||new Set([ui,ti,yi,xi]).size<4){$('feDiagnostics').textContent='Pilih empat kolom yang berbeda: unit, periode, Y, dan X.';return;}
+ const raw=rows.map((r,i)=>({unit:String(r[ui]??'').trim(),time:String(r[ti]??'').trim(),y:numeric(r[yi]),x:numeric(r[xi]),source_row:i+2}));
+ const usable=raw.filter(r=>r.unit&&r.time&&r.y!==null&&r.x!==null),counts=new Map();
+ usable.forEach(r=>{const key=r.unit+'\u001f'+r.time;counts.set(key,(counts.get(key)||0)+1);});
+ const duplicates=[...counts.values()].filter(n=>n>1).reduce((a,n)=>a+n,0),obs=usable.filter(r=>counts.get(r.unit+'\u001f'+r.time)===1);
+ const units=[...new Set(obs.map(r=>r.unit))].sort(),times=[...new Set(obs.map(r=>r.time))].sort();
+ if(units.length<2||times.length<2){$('feDiagnostics').textContent='Diperlukan minimal dua unit dan dua periode setelah pembersihan pasangan lengkap.';return;}
+ if(units.length<10){$('feDiagnostics').textContent='Jumlah cluster unit hanya '+units.length+'. Estimasi ditahan karena cluster-robust inference sangat tidak stabil dengan jumlah cluster sekecil ini.';return;}
+ const k=2+(units.length-1)+(times.length-1),n=obs.length;
+ if(n<=k+1){$('feDiagnostics').textContent='Observasi tidak cukup dibanding parameter ('+n+' observasi; '+k+' parameter). Tambah data atau kurangi kategori.';return;}
+ const unitIndex=new Map(units.map((v,i)=>[v,i])),timeIndex=new Map(times.map((v,i)=>[v,i]));
+ const X=obs.map(r=>{const v=[1,r.x];for(let j=1;j<units.length;j++)v.push(unitIndex.get(r.unit)===j?1:0);for(let j=1;j<times.length;j++)v.push(timeIndex.get(r.time)===j?1:0);return v;});
+ const y=obs.map(r=>r.y),xtx=Array.from({length:k},()=>Array(k).fill(0)),xty=Array(k).fill(0);
+ for(let i=0;i<n;i++)for(let a=0;a<k;a++){xty[a]+=X[i][a]*y[i];for(let b=0;b<k;b++)xtx[a][b]+=X[i][a]*X[i][b];}
+ const bread=invertMatrix(xtx);if(!bread){$('feDiagnostics').textContent='Matriks desain singular: kemungkinan kolinearitas sempurna atau kategori tidak teridentifikasi.';return;}
+ const beta=matVec(bread,xty),residuals=y.map((v,i)=>v-X[i].reduce((sum,x,j)=>sum+x*beta[j],0)),scores=new Map();
+ obs.forEach((r,i)=>{if(!scores.has(r.unit))scores.set(r.unit,Array(k).fill(0));const g=scores.get(r.unit);for(let j=0;j<k;j++)g[j]+=X[i][j]*residuals[i];});
+ const meat=Array.from({length:k},()=>Array(k).fill(0));
+ scores.forEach(g=>{for(let a=0;a<k;a++)for(let b=0;b<k;b++)meat[a][b]+=g[a]*g[b];});
+ const temp=Array.from({length:k},(_,a)=>Array.from({length:k},(_,b)=>bread[a].reduce((sum,v,j)=>sum+v*meat[j][b],0)));
+ const cov=Array.from({length:k},(_,a)=>Array.from({length:k},(_,b)=>temp[a].reduce((sum,v,j)=>sum+v*bread[j][b],0)));
+ const G=units.length,correction=(G/(G-1))*((n-1)/(n-k)),se=Math.sqrt(Math.max(0,cov[1][1]*correction)),slope=beta[1],lo=slope-1.96*se,hi=slope+1.96*se;
+ const mean=y.reduce((a,b)=>a+b,0)/n,sst=y.reduce((a,v)=>a+(v-mean)**2,0),sse=residuals.reduce((a,v)=>a+v*v,0),r2=sst?1-sse/sst:null,t=se?slope/se:null;
+ $('feN').textContent=n;$('feUnits').textContent=G;$('fePeriods').textContent=times.length;$('feBeta').textContent=slope.toFixed(5);
+ $('feBody').innerHTML='<tr><td>'+esc($('feX').value)+'</td><td>'+slope.toFixed(6)+'</td><td>'+se.toFixed(6)+'</td><td>['+lo.toFixed(6)+', '+hi.toFixed(6)+']</td></tr>';
+ $('feDiagnostics').textContent='Two-way FE · R² overall = '+(r2===null?'—':r2.toFixed(4))+' · t aproks. = '+(t===null?'—':t.toFixed(3))+' · cluster = '+G+' unit · '+duplicates+' baris pada kunci unit-periode duplikat dikeluarkan seluruhnya. CI normal ±1,96 bersifat aproksimasi; pertimbangkan CR2/wild cluster bootstrap.';
+ lastFEResult={model:'Two-way fixed effects (unit + time), one predictor',outcome:$('feY').value,predictor:$('feX').value,unit:$('feUnit').value,time:$('feTime').value,observations:n,units:G,periods:times.length,duplicate_unit_period_rows_excluded:duplicates,coefficient:slope,cluster_unit_se:se,approx_ci95:[lo,hi],t_approx:t,r_squared_overall:r2,cluster_correction:correction,limitations:['Associational, not causal by itself.','Cluster inference may be unreliable with few clusters; minimum 10 clusters is a conservative gate, not a universal threshold.','Normal-based CI is approximate.','Complete cases only; no imputation.','All duplicated unit-period rows are excluded.','No dynamic panel bias correction or cross-sectional dependence correction.']};
+ $('exportFE').disabled=false;
+}
+function exportFE(){if(lastFEResult)download(JSON.stringify(lastFEResult,null,2),'criminology-lab-two-way-fe-results.json','application/json');}
+$('runFE').addEventListener('click',runFE);$('exportFE').addEventListener('click',exportFE);
+
 function estimateOls(){
  const yi=headers.indexOf($('olsY').value),xi=headers.indexOf($('olsX').value);
  if(yi<0||xi<0||yi===xi){$('olsDiagnostics').textContent='Pilih dua variabel numerik yang berbeda.';return;}
