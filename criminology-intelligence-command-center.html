@@ -105,6 +105,15 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <div class="tablewrap"><table><thead><tr><th>Parameter</th><th>Estimate</th><th>Cluster SE (unit)</th><th>95% CI aproks.</th></tr></thead><tbody id="feBody"><tr><td colspan="4">Pilih unit, periode, Y, X, lalu estimasi.</td></tr></tbody></table></div>
 <p class="small" id="feDiagnostics">Diagnostik panel belum tersedia.</p>
 <div class="notice">Koefisien adalah asosiasi within-unit setelah mengendalikan perbedaan tetap antarunit dan guncangan waktu bersama. Bukan otomatis kausal. Cluster-robust inference memerlukan jumlah cluster memadai; CI 95% memakai aproksimasi normal.</div>
+<div class="card" id="panelDiagnostics">
+<h2>Panel Structure & Identification Diagnostics</h2>
+<p class="muted">Audit struktur panel sebelum estimasi: keseimbangan panel, celah periode, unit tunggal, duplikasi unit-periode, dan variasi within/between. Audit ini tidak mengasumsikan panel harus seimbang.</p>
+<div class="controls"><div class="field"><label for="pdUnit">Unit panel *</label><select id="pdUnit"><option value="">Pilih unit</option></select></div><div class="field"><label for="pdTime">Periode *</label><select id="pdTime"><option value="">Pilih periode</option></select></div><div class="field"><label for="pdMeasure">Variabel numerik (opsional)</label><select id="pdMeasure"><option value="">Tanpa variabel</option></select></div></div>
+<div class="actions"><button class="btn primary" id="runPanelAudit">Jalankan audit panel</button><button class="btn" id="exportPanelAudit" disabled>Ekspor audit JSON</button></div>
+<div class="grid"><div class="kpi"><strong id="pdUnits">—</strong><span>Unit valid</span></div><div class="kpi"><strong id="pdPeriods">—</strong><span>Periode unik</span></div><div class="kpi"><strong id="pdBalance">—</strong><span>Status panel</span></div><div class="kpi"><strong id="pdDuplicates">—</strong><span>Baris duplikat terdampak</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Diagnostik</th><th>Hasil</th><th>Interpretasi</th></tr></thead><tbody id="pdBody"><tr><td colspan="3">Pilih unit dan periode untuk memulai audit.</td></tr></tbody></table></div>
+<p class="small" id="pdMessage">Audit tidak menghapus atau mengubah dataset. Periode diperlakukan sebagai label; sistem tidak menyimpulkan urutan kalender dari label yang tidak dikenali.</p>
+</div>
 <div class="card" id="rateStandardizer">
 <h2>Crime Rate Standardization & Exposure Analytics</h2>
 <p class="muted">Ubah jumlah kejadian menjadi angka kejadian per 100.000 penduduk menggunakan denominator yang dipilih secara eksplisit. Satu baris keluaran mempertahankan wilayah, periode, hitungan, populasi, dan indikator sumber.</p>
@@ -244,6 +253,7 @@ $('exportDictionaryCsv').addEventListener('click',()=>{if(!headers.length)return
 function profile(){
  initDictionary();
  populateRateSelectors();
+ populatePanelAuditSelectors();
  const n=rows.length,m=headers.length;let missing=0,dups=0;const seen=new Set();
  rows.forEach(r=>{r.forEach(v=>{if(v.trim()==='')missing++;});const k=JSON.stringify(r);if(seen.has(k))dups++;seen.add(k);});
  const total=n*m,complete=total?((total-missing)/total*100):0;lastQuality={rows:n,columns:m,missing_cells:missing,duplicate_rows:dups,completeness_percent:Number(complete.toFixed(3)),parse_diagnostics:parseDiagnostics||null,manifest_validation:manifestValidation||null};
@@ -642,6 +652,40 @@ function estimateOls(){
 }
 $('runOls').addEventListener('click',estimateOls);
 $('exportOls').addEventListener('click',()=>{if(lastOls)download(JSON.stringify(lastOls,null,2),'criminology-lab-ols-results.json','application/json');});
+let lastPanelAudit=null;
+function populatePanelAuditSelectors(){
+ const configs=[['pdUnit','Pilih unit',false],['pdTime','Pilih periode',false],['pdMeasure','Tanpa variabel',true]];
+ configs.forEach(([id,placeholder,numericOnly])=>{const el=$(id),old=el.value;el.innerHTML='<option value="">'+placeholder+'</option>';headers.forEach((h,j)=>{const vals=rows.map(r=>(r[j]??'').trim()).filter(v=>v!=='');if(numericOnly&&(!vals.length||vals.some(v=>numeric(v)===null)))return;const o=document.createElement('option');o.value=h;o.textContent=h;el.appendChild(o);});if([...el.options].some(o=>o.value===old))el.value=old;});
+}
+function runPanelAudit(){
+ const ui=headers.indexOf($('pdUnit').value),ti=headers.indexOf($('pdTime').value),mi=headers.indexOf($('pdMeasure').value);
+ if(ui<0||ti<0||ui===ti||(mi>=0&&(mi===ui||mi===ti))){$('pdMessage').textContent='Pilih unit dan periode yang berbeda; variabel numerik opsional juga harus berbeda.';return;}
+ const counts=new Map(),unitPeriods=new Map(),unitValues=new Map(),units=new Set(),periods=new Set();let missingUnit=0,missingPeriod=0,validKeys=0;
+ rows.forEach((r,i)=>{const unit=String(r[ui]??'').trim(),period=String(r[ti]??'').trim();if(!unit){missingUnit++;return;}if(!period){missingPeriod++;return;}units.add(unit);periods.add(period);validKeys++;const key=unit+'\u001f'+period;counts.set(key,(counts.get(key)||0)+1);if(!unitPeriods.has(unit))unitPeriods.set(unit,new Set());unitPeriods.get(unit).add(period);if(mi>=0){const v=numeric(r[mi]);if(v!==null){if(!unitValues.has(unit))unitValues.set(unit,[]);unitValues.get(unit).push(v);}}});
+ const dupKeys=[...counts.entries()].filter(([,n])=>n>1),duplicateRows=dupKeys.reduce((a,[,n])=>a+n,0),uniquePairs=[...counts.values()].filter(n=>n===1).length;
+ const U=units.size,T=periods.size,expected=U*T,occupied=counts.size,missingCells=Math.max(0,expected-occupied),balanced=U>0&&T>0&&occupied===expected&&duplicateRows===0;
+ const singleton=[...unitPeriods.entries()].filter(([,p])=>p.size===1).map(([u])=>u);
+ const withinUnits=mi<0?null:[...unitValues.entries()].filter(([,v])=>v.length>=2&&new Set(v).size>1).length;
+ const unitMeans=mi<0?[]:[...unitValues.values()].filter(v=>v.length).map(v=>v.reduce((a,b)=>a+b,0)/v.length);
+ const betweenVariation=unitMeans.length>1?Math.sqrt(unitMeans.reduce((a,b)=>a+(b-unitMeans.reduce((x,y)=>x+y,0)/unitMeans.length)**2,0)/(unitMeans.length-1)):null;
+ const findings=[
+ ['Baris dengan unit kosong',missingUnit,'Tidak dapat ditempatkan dalam struktur panel.'],
+ ['Baris dengan periode kosong',missingPeriod,'Tidak dapat dipasangkan ke periode.'],
+ ['Kunci unit-periode berulang',dupKeys.length,'Perlu investigasi; jangan memilih satu baris secara otomatis.'],
+ ['Baris terdampak duplikasi',duplicateRows,'Semua baris pada kunci berulang ditandai.'],
+ ['Kombinasi unit-periode teramati',occupied,'Jumlah pasangan unik yang teramati.'],
+ ['Kombinasi unit-periode tidak teramati',missingCells,'Celah relatif terhadap grid unit × periode; bukan otomatis data hilang bila desainnya tidak seimbang.'],
+ ['Unit dengan satu periode',singleton.length,'Periksa apakah unit tersebut layak untuk analisis within-unit.'],
+ ...(mi>=0?[['Unit dengan variasi within',withinUnits,'Unit dengan setidaknya dua nilai teramati yang berbeda.'],['SD antar-mean unit',betweenVariation===null?'Tidak cukup data':betweenVariation.toFixed(6),'Variasi antar-rerata unit; deskriptif, bukan uji inferensial.']]:[])
+ ];
+ lastPanelAudit={generated_at:new Date().toISOString(),mapping:{unit:headers[ui],period:headers[ti],measure:mi>=0?headers[mi]:null},summary:{input_rows:rows.length,valid_unit_period_rows:validKeys,units:U,periods:T,observed_unique_pairs:occupied,expected_grid_cells:expected,unobserved_grid_cells:missingCells,balanced_panel:balanced,duplicate_keys:dupKeys.length,duplicate_affected_rows:duplicateRows,singleton_units:singleton.length,units_with_within_variation:withinUnits,between_unit_mean_sd:betweenVariation},missing_unit_rows:missingUnit,missing_period_rows:missingPeriod,duplicate_key_details:dupKeys.map(([k,n])=>({unit_period:k.split('\u001f'),rows:n})),singleton_unit_labels:singleton,findings};
+ $('pdUnits').textContent=U;$('pdPeriods').textContent=T;$('pdBalance').textContent=balanced?'Seimbang':'Tidak seimbang';$('pdDuplicates').textContent=duplicateRows;
+ $('pdBody').innerHTML=findings.map(([a,b,c])=>'<tr><td>'+rateEscape(a)+'</td><td>'+rateEscape(b)+'</td><td>'+rateEscape(c)+'</td></tr>').join('');
+ $('pdMessage').textContent='Panel '+(balanced?'seimbang':'tidak seimbang')+'. '+U+' unit × '+T+' periode; '+occupied+' pasangan unik teramati; '+missingCells+' kombinasi grid tidak teramati. Duplikasi tidak diselesaikan otomatis. Status keseimbangan hanya deskriptif terhadap grid yang terbentuk dari label teramati.';
+ $('exportPanelAudit').disabled=false;
+}
+$('runPanelAudit').addEventListener('click',runPanelAudit);
+$('exportPanelAudit').addEventListener('click',()=>{if(lastPanelAudit)download(JSON.stringify(lastPanelAudit,null,2),'criminology-panel-structure-audit.json','application/json');});
 let lastRate=null;
 function populateRateSelectors(){
  const defs=[['rateCount','Pilih kolom hitungan',true],['ratePopulation','Pilih kolom populasi',true],['rateRegion','Pilih kolom wilayah',false],['ratePeriod','Pilih kolom periode',false],['rateIndicator','Tanpa indikator',false]];
