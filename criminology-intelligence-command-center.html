@@ -119,6 +119,12 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <p class="muted">Uji autokorelasi spasial menggunakan data wilayah dan edge-list bobot spasial yang disediakan peneliti. Sistem tidak membentuk tetangga dari koordinat secara otomatis.</p>
 <div class="notice">Kebutuhan input: CSV data wilayah dengan satu nilai per wilayah untuk satu periode, serta CSV bobot spasial dengan kolom asal, tujuan, dan bobot. Gunakan kode wilayah konsisten. Bobot harus nonnegatif; self-loop diabaikan. Inferensi permutation adalah uji global, bukan bukti kausal.</div>
 <div class="controls"><div class="field"><label for="swFile">Unggah edge-list bobot spasial *</label><input id="swFile" type="file" accept=".csv,text/csv"></div><div class="field"><label for="swSource">Kolom wilayah asal</label><select id="swSource" disabled><option value="">Unggah edge-list</option></select></div><div class="field"><label for="swTarget">Kolom wilayah tetangga</label><select id="swTarget" disabled><option value="">Unggah edge-list</option></select></div><div class="field"><label for="swWeight">Kolom bobot</label><select id="swWeight" disabled><option value="">Unggah edge-list</option></select></div><div class="field"><label for="swRegion">Kolom kode wilayah pada data *</label><select id="swRegion"><option value="">Pilih wilayah</option></select></div><div class="field"><label for="swValue">Variabel numerik *</label><select id="swValue"><option value="">Pilih variabel</option></select></div><div class="field"><label for="swPeriod">Periode (opsional)</label><select id="swPeriod"><option value="">Tidak difilter</option></select></div></div>
+<h3>Spatial Weights Matrix Governance & Diagnostics</h3>
+<p class="small muted">Periksa kualitas edge-list W sebelum menghitung autokorelasi. Audit ini tidak mengubah atau memperbaiki bobot secara otomatis.</p>
+<div class="actions"><button class="btn" id="runWeightAudit">Audit matriks W</button><button class="btn" id="exportWeightAudit" disabled>Ekspor audit W JSON</button></div>
+<div class="grid"><div class="kpi"><strong id="wEdges">—</strong><span>Edge valid unik</span></div><div class="kpi"><strong id="wSymmetry">—</strong><span>Simetri bobot</span></div><div class="kpi"><strong id="wComponents">—</strong><span>Komponen terhubung</span></div><div class="kpi"><strong id="wIsolates">—</strong><span>Isolates</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Diagnostik W</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody id="wAuditBody"><tr><td colspan="3">Unggah edge-list dan pilih kolom, lalu jalankan audit W.</td></tr></tbody></table></div>
+<p class="small" id="wAuditMessage">Matriks simetris, row-standardized, atau terhubung bukan otomatis matriks yang tepat secara substantif. Dasar pembentukan tetangga harus dijelaskan peneliti.</p>
 <div class="actions"><button class="btn primary" id="runMoran">Hitung Moran's I + 999 permutasi</button><button class="btn" id="exportMoran" disabled>Ekspor hasil spasial JSON</button></div>
 <div class="grid"><div class="kpi"><strong id="spN">—</strong><span>Wilayah terpasangkan</span></div><div class="kpi"><strong id="spI">—</strong><span>Global Moran's I</span></div><div class="kpi"><strong id="spP">—</strong><span>Pseudo p-value</span></div><div class="kpi"><strong id="spIso">—</strong><span>Wilayah tanpa tetangga</span></div></div>
 <h3>Local Moran / LISA · Conditional permutation</h3><p class="small muted">P-value lokal dihitung dengan conditional randomization untuk setiap wilayah; q-value menggunakan Benjamini–Hochberg. Kuadran menunjukkan arah asosiasi, bukan signifikansi.</p><div class="tablewrap"><table><thead><tr><th>Wilayah</th><th>Kuadran</th><th>Local I</th><th>Pseudo p</th><th>BH q</th><th>Status</th></tr></thead><tbody id="spLisaBody"><tr><td colspan="6">Hasil belum dihitung.</td></tr></tbody></table></div>
@@ -663,6 +669,46 @@ function estimateOls(){
 }
 $('runOls').addEventListener('click',estimateOls);
 $('exportOls').addEventListener('click',()=>{if(lastOls)download(JSON.stringify(lastOls,null,2),'criminology-lab-ols-results.json','application/json');});
+let lastWeightAudit=null;
+function runWeightAudit(){
+ if(!spatialWeightTable){$('wAuditMessage').textContent='Unggah edge-list terlebih dahulu.';return;}
+ const ci=['swSource','swTarget','swWeight'].map(id=>spatialWeightTable.headers.indexOf($(id).value)),ri=headers.indexOf($('swRegion').value);
+ if(ci.some(x=>x<0)||new Set(ci).size!==3){$('wAuditMessage').textContent='Pilih kolom asal, tujuan, dan bobot yang berbeda.';return;}
+ const valid=[],invalid=[],self=[],nodes=new Set(),pairCounts=new Map(),weights=new Map(),rowSums=new Map();let unknownToData=0;
+ const universe=ri>=0?new Set(rows.map(r=>String(r[ri]??'').trim()).filter(Boolean)):null;
+ spatialWeightTable.rows.forEach((r,i)=>{
+  const a=String(r[ci[0]]??'').trim(),b=String(r[ci[1]]??'').trim(),w=numeric(r[ci[2]]);
+  if(!a||!b||w===null||w<0){invalid.push({row:i+2,from:a,to:b,weight:r[ci[2]]??'',reason:'empty endpoint, nonnumeric or negative weight'});return;}
+  if(a===b){self.push({row:i+2,region:a,weight:w});return;}
+  nodes.add(a);nodes.add(b);if(universe&&(!universe.has(a)||!universe.has(b)))unknownToData++;
+  const key=a+'\u001f'+b;pairCounts.set(key,(pairCounts.get(key)||0)+1);weights.set(key,(weights.get(key)||0)+w);rowSums.set(a,(rowSums.get(a)||0)+w);valid.push({row:i+2,from:a,to:b,weight:w});
+ });
+ const duplicates=[...pairCounts.entries()].filter(([,n])=>n>1).map(([k,n])=>({edge:k.split('\u001f'),rows:n}));
+ let asymmetric=0,maxAsymmetry=0;const checked=new Set();
+ for(const [key,w] of weights){const[a,b]=key.split('\u001f'),rev=b+'\u001f'+a;if(checked.has(key)||checked.has(rev))continue;checked.add(key);checked.add(rev);const rw=weights.get(rev);if(rw===undefined||Math.abs(w-rw)>1e-10){asymmetric++;maxAsymmetry=Math.max(maxAsymmetry,Math.abs(w-(rw??0)));}}
+ const adj=new Map([...nodes].map(n=>[n,new Set()]));for(const key of weights.keys()){const[a,b]=key.split('\u001f');adj.get(a).add(b);adj.get(b).add(a);}
+ const seen=new Set();let components=0;for(const node of nodes){if(seen.has(node))continue;components++;const stack=[node];seen.add(node);while(stack.length){const cur=stack.pop();for(const nxt of adj.get(cur)||[])if(!seen.has(nxt)){seen.add(nxt);stack.push(nxt);}}}
+ const isolates=universe?[...universe].filter(u=>!nodes.has(u)):[];const sums=[...rowSums.values()],sumMin=sums.length?Math.min(...sums):null,sumMax=sums.length?Math.max(...sums):null;
+ const findings=[
+ ['Baris edge valid',valid.length,'Bobot numerik nonnegatif dengan endpoint terisi.'],
+ ['Baris bobot invalid',invalid.length,'Perlu diperiksa; tidak dimasukkan dalam ringkasan edge valid.'],
+ ['Self-loop',self.length,'Tidak digunakan sebagai hubungan antarwilayah.'],
+ ['Pasangan berarah duplikat',duplicates.length,'Duplikasi terdeteksi sebelum agregasi bobot.'],
+ ['Pasangan tak simetris',asymmetric,'Pasangan tanpa reverse edge atau dengan bobot berbeda.'],
+ ['Selisih simetri maksimum',maxAsymmetry.toFixed(8),'Selisih absolut bobot berarah dan reverse terbesar.'],
+ ['Komponen terhubung lemah',components,'Komponen dihitung dengan arah edge diabaikan untuk diagnosis konektivitas.'],
+ ['Wilayah tanpa edge',isolates.length,'Dihitung terhadap universe wilayah pada dataset bila kolom wilayah dipilih.'],
+ ['Edge endpoint di luar universe data',unknownToData,'Dapat menandakan kode wilayah berbeda atau edge lintas cakupan.'],
+ ['Rentang jumlah bobot baris',sums.length?sumMin.toFixed(6)+' – '+sumMax.toFixed(6):'—','Dihitung dari edge berarah valid sebelum row-standardization.']
+ ];
+ lastWeightAudit={generated_at:new Date().toISOString(),mapping:{source:spatialWeightTable.headers[ci[0]],target:spatialWeightTable.headers[ci[1]],weight:spatialWeightTable.headers[ci[2]],data_region:ri>=0?headers[ri]:null},summary:{valid_edge_rows:valid.length,unique_directed_edges:weights.size,invalid_rows:invalid.length,self_loops:self.length,duplicate_directed_pairs:duplicates.length,asymmetric_pairs:asymmetric,max_absolute_asymmetry:maxAsymmetry,weakly_connected_components:components,edge_nodes:nodes.size,isolates,edges_outside_data_universe:unknownToData,row_sum_min:sumMin,row_sum_max:sumMax},duplicate_edges:duplicates,invalid_rows:invalid,self_loops:self,notes:['Audit tidak melakukan symmetrization atau row-standardization.','Komponen dihitung sebagai weakly connected components pada graf tanpa arah.','Pilihan W harus didasarkan pada teori, geografi, dan skala unit analisis.','Audit ini tidak membuktikan validitas substantif matriks bobot.']};
+ $('wEdges').textContent=weights.size;$('wSymmetry').textContent=asymmetric===0?'Simetris':'Asimetris';$('wComponents').textContent=components;$('wIsolates').textContent=isolates.length;
+ $('wAuditBody').innerHTML=findings.map(([a,b,c])=>'<tr><td>'+rateEscape(a)+'</td><td>'+rateEscape(b)+'</td><td>'+rateEscape(c)+'</td></tr>').join('');
+ $('wAuditMessage').textContent='Audit selesai. Edge rows '+valid.length+'; invalid '+invalid.length+'; directed duplicates '+duplicates.length+'; asymmetric pairs '+asymmetric+'; weak components '+components+'. Audit tidak mengubah edge-list yang diunggah.';
+ $('exportWeightAudit').disabled=false;
+}
+$('runWeightAudit').addEventListener('click',runWeightAudit);
+$('exportWeightAudit').addEventListener('click',()=>{if(lastWeightAudit)download(JSON.stringify(lastWeightAudit,null,2),'criminology-spatial-weights-audit.json','application/json');});
 let spatialWeightTable=null,lastMoran=null;
 function populateSpatialDataSelectors(){
  const defs=[['swRegion','Pilih wilayah',false],['swValue','Pilih variabel numerik',true],['swPeriod','Tidak difilter',false]];
