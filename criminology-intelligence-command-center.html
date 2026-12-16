@@ -130,6 +130,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--muted);f
 <h3>Local Moran / LISA · Conditional permutation</h3><p class="small muted">P-value lokal dihitung dengan conditional randomization untuk setiap wilayah; q-value menggunakan Benjamini–Hochberg. Kuadran menunjukkan arah asosiasi, bukan signifikansi.</p><div class="tablewrap"><table><thead><tr><th>Wilayah</th><th>Kuadran</th><th>Local I</th><th>Pseudo p</th><th>BH q</th><th>Status</th></tr></thead><tbody id="spLisaBody"><tr><td colspan="6">Hasil belum dihitung.</td></tr></tbody></table></div>
 <p class="small" id="spMessage">Unggah bobot spasial dan pilih pemetaan variabel. Pseudo p-value memakai (ekstrem + 1)/(permutasi + 1). Kuadran LISA ditampilkan sebagai klasifikasi deskriptif, bukan signifikansi lokal.</p>
 </div>
+<div class="card" id="spatialRegression">
+<h2>Spatial Regression Engine · SAR / SEM / SDM</h2>
+<p class="muted">Gaussian maximum likelihood untuk satu outcome dan satu kovariat, dengan intercept. Cross-section satu periode, complete cases, dan matriks bobot W yang diimpor peneliti.</p>
+<div class="notice">Batas komputasi: 8–120 wilayah; W di-row-standardize setelah pemetaan. ML mengakomodasi simultanitas Wy di bawah spesifikasi yang benar, tetapi tidak mengatasi endogenitas X, omitted variables, measurement error, atau W yang salah. SEM tidak memiliki spillover struktural X. Estimator ini belum menghitung standard error/interval kepercayaan.</div>
+<div class="controls"><div class="field"><label for="srModel">Model</label><select id="srModel"><option value="SAR">SAR · Spatial Lag</option><option value="SEM">SEM · Spatial Error</option><option value="SDM">SDM · Spatial Durbin</option></select></div><div class="field"><label for="srY">Outcome (Y) *</label><select id="srY"><option value="">Pilih outcome</option></select></div><div class="field"><label for="srX">Kovariat (X) *</label><select id="srX"><option value="">Pilih kovariat</option></select></div></div>
+<div class="actions"><button class="btn primary" id="runSpatialRegression">Estimasi model spasial ML</button><button class="btn" id="exportSpatialRegression" disabled>Ekspor hasil model JSON</button></div>
+<div class="grid"><div class="kpi"><strong id="srN">—</strong><span>Wilayah estimasi</span></div><div class="kpi"><strong id="srRho">—</strong><span>ρ / λ</span></div><div class="kpi"><strong id="srAic">—</strong><span>AIC</span></div><div class="kpi"><strong id="srBic">—</strong><span>BIC</span></div></div>
+<div class="tablewrap"><table><thead><tr><th>Parameter / effect</th><th>Estimate</th><th>Keterangan</th></tr></thead><tbody id="srBody"><tr><td colspan="3">Pilih model, outcome, dan kovariat setelah mengimpor data serta bobot spasial.</td></tr></tbody></table></div>
+<p class="small" id="srMessage">Belum ada estimasi. Inferensi belum tersedia; validasi hasil dengan perangkat statistik independen sebelum publikasi.</p>
+</div>
 <div class="card" id="rateStandardizer">
 <h2>Crime Rate Standardization & Exposure Analytics</h2>
 <p class="muted">Ubah jumlah kejadian menjadi angka kejadian per 100.000 penduduk menggunakan denominator yang dipilih secara eksplisit. Satu baris keluaran mempertahankan wilayah, periode, hitungan, populasi, dan indikator sumber.</p>
@@ -709,9 +719,46 @@ function runWeightAudit(){
 }
 $('runWeightAudit').addEventListener('click',runWeightAudit);
 $('exportWeightAudit').addEventListener('click',()=>{if(lastWeightAudit)download(JSON.stringify(lastWeightAudit,null,2),'criminology-spatial-weights-audit.json','application/json');});
+let lastSpatialRegression=null;
+function srMul(A,B){const C=Array.from({length:A.length},()=>Array(B[0].length).fill(0));for(let i=0;i<A.length;i++)for(let k=0;k<B.length;k++)for(let j=0;j<B[0].length;j++)C[i][j]+=A[i][k]*B[k][j];return C;}
+function srTrans(A){return A[0].map((_,j)=>A.map(r=>r[j]));}
+function srSolve(A,B){const n=A.length,m=B[0].length,M=A.map((r,i)=>r.concat(B[i]));for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-11)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<n+m;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];for(let j=c;j<n+m;j++)M[r][j]-=f*M[c][j];}}return M.map(r=>r.slice(n));}
+function srDet(A){const M=A.map(r=>r.slice());let l=0;for(let c=0;c<M.length;c++){let p=c;for(let r=c+1;r<M.length;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];l+=Math.log(Math.abs(d));for(let r=c+1;r<M.length;r++){const f=M[r][c]/d;for(let j=c+1;j<M.length;j++)M[r][j]-=f*M[c][j];}}return l;}
+function srFit(y,X){const Xt=srTrans(X),b=srSolve(srMul(Xt,X),srMul(Xt,y));if(!b)return null;const pred=srMul(X,b),res=y.map((r,i)=>[r[0]-pred[i][0]]),rss=res.reduce((a,r)=>a+r[0]*r[0],0);return{b,rss};}
+function srOpt(fn){let a=-.95,b=.95,g=(Math.sqrt(5)-1)/2,c=b-g*(b-a),d=a+g*(b-a),fc=fn(c),fd=fn(d);for(let i=0;i<85;i++){if(fc>fd){b=d;d=c;fd=fc;c=b-g*(b-a);fc=fn(c);}else{a=c;c=d;fc=fd;d=a+g*(b-a);fd=fn(d);}}const x=(a+b)/2;return{x,value:fn(x)};}
+function srEffects(W,rho,beta,theta){const n=W.length,A=W.map((r,i)=>r.map((v,j)=>(i===j?1:0)-rho*v)),inv=srSolve(A,A.map((_,i)=>A.map((__,j)=>i===j?1:0)));if(!inv)return null;const B=W.map((r,i)=>r.map((v,j)=>beta*(i===j?1:0)+theta*v)),D=srMul(inv,B);let direct=0,total=0;for(let i=0;i<n;i++){direct+=D[i][i];for(let j=0;j<n;j++)total+=D[i][j];}direct/=n;total/=n;return{direct,indirect:total-direct,total};}
+function runSpatialRegression(){
+ if(!spatialWeightTable){$('srMessage').textContent='Unggah edge-list W terlebih dahulu.';return;}
+ const ri=headers.indexOf($('swRegion').value),yi=headers.indexOf($('srY').value),xi=headers.indexOf($('srX').value),pi=headers.indexOf($('swPeriod').value),wc=['swSource','swTarget','swWeight'].map(id=>spatialWeightTable.headers.indexOf($(id).value));
+ if([ri,yi,xi].some(v=>v<0)||new Set([ri,yi,xi]).size!==3||(pi>=0&&[ri,yi,xi].includes(pi))||wc.some(v=>v<0)||new Set(wc).size!==3){$('srMessage').textContent='Pemetaan kolom tidak valid atau bertumpang tindih.';return;}
+ const period=$('swPeriod').value,model=$('srModel').value,obs=new Map(),dups=[];
+ rows.forEach(r=>{const id=String(r[ri]??'').trim(),p=pi>=0?String(r[pi]??'').trim():'';if(!id||(pi>=0&&p!==period))return;const y=numeric(r[yi]),x=numeric(r[xi]);if(y===null||x===null)return;if(obs.has(id))dups.push(id);else obs.set(id,{y,x});});
+ if(dups.length){$('srMessage').textContent='Estimasi dihentikan: ditemukan '+dups.length+' duplikasi wilayah pada periode terpilih.';return;}
+ const ids=[...obs.keys()].sort(),n=ids.length;if(n<8||n>120){$('srMessage').textContent='Diperlukan 8–120 wilayah valid; saat ini '+n+'.';return;}
+ const ix=new Map(ids.map((v,i)=>[v,i])),raw=Array.from({length:n},()=>Array(n).fill(0)),[ci,cj,cw]=wc;let invalid=0,unmatched=0,self=0;
+ spatialWeightTable.rows.forEach(r=>{const a=String(r[ci]??'').trim(),b=String(r[cj]??'').trim(),w=numeric(r[cw]);if(!a||!b||w===null||w<0){invalid++;return;}if(a===b){self++;return;}if(!ix.has(a)||!ix.has(b)){unmatched++;return;}raw[ix.get(a)][ix.get(b)]+=w;});
+ if(invalid||unmatched){$('srMessage').textContent='Estimasi dihentikan: '+invalid+' edge invalid dan '+unmatched+' edge di luar sampel.';return;}
+ const W=raw.map(r=>{const z=r.reduce((a,b)=>a+b,0);return z?r.map(v=>v/z):r.slice();}),isolates=ids.filter((v,i)=>W[i].every(w=>w===0));if(isolates.length){$('srMessage').textContent='Estimasi dihentikan: '+isolates.length+' wilayah merupakan isolates. Periksa cakupan W.';return;}
+ const y=ids.map(id=>[obs.get(id).y]),x=ids.map(id=>obs.get(id).x);if(new Set(x).size<2){$('srMessage').textContent='Kovariat X tidak bervariasi.';return;}
+ const I=ids.map((_,i)=>ids.map((__,j)=>i===j?1:0)),WX=srMul(W,x.map(v=>[v])),X0=x.map(v=>[1,v]),Wy=srMul(W,y),A=t=>I.map((r,i)=>r.map((v,j)=>v-t*W[i][j]));
+ const kind=model,profile=t=>{const at=A(t),ld=srDet(at);if(ld===null)return-Infinity;let yy,xx;if(kind==='SEM'){yy=srMul(at,y);xx=srMul(at,X0);}else{yy=srSolve(at,y);xx=kind==='SDM'?X0.map((r,i)=>r.concat(WX[i])):X0;}if(!yy)return-Infinity;const f=srFit(yy,xx);return !f||f.rss<=0?-Infinity:ld-n/2*Math.log(f.rss/n);};
+ const opt=srOpt(profile),par=opt.x,ld=srDet(A(par)),yy=kind==='SEM'?srMul(A(par),y):srSolve(A(par),y),xx=kind==='SEM'?srMul(A(par),X0):kind==='SDM'?X0.map((r,i)=>r.concat(WX[i])):X0,fit=srFit(yy,xx);
+ if(!fit||ld===null){$('srMessage').textContent='Matriks desain singular atau optimasi tidak valid.';return;}
+ const k=xx[0].length+2,sigma2=fit.rss/n,ll=ld-n/2*(Math.log(2*Math.PI*sigma2)+1),aic=-2*ll+2*k,bic=-2*ll+Math.log(n)*k,coef=fit.b.map((v,i)=>({parameter:i===0?'Intercept':i===1?'β_X':'θ_WX',estimate:v[0]}));
+ let effects=null;if(kind==='SAR')effects=srEffects(W,par,fit.b[1][0],0);if(kind==='SDM')effects=srEffects(W,par,fit.b[1][0],fit.b[2][0]);
+ const out=coef.map(c=>[c.parameter,c.estimate.toFixed(6),c.parameter==='θ_WX'?'Spatial lag of X':'ML coefficient']);out.push([kind==='SEM'?'λ error':'ρ outcome lag',par.toFixed(6),'Spatial ML parameter']);
+ if(effects)out.push(['Direct effect',effects.direct.toFixed(6),'Average diagonal impact'],['Indirect effect',effects.indirect.toFixed(6),'Average spillover impact'],['Total effect',effects.total.toFixed(6),'Direct + indirect']);
+ if(kind==='SEM')out.push(['X effect',fit.b[1][0].toFixed(6),'SEM has no structural X spillover']);
+ lastSpatialRegression={generated_at:new Date().toISOString(),model:kind,estimator:'Gaussian concentrated maximum likelihood',sample:{n,period:period||null,units:ids},mapping:{region:headers[ri],outcome:headers[yi],covariate:headers[xi],weights:{from:spatialWeightTable.headers[ci],to:spatialWeightTable.headers[cj],weight:spatialWeightTable.headers[cw]}},weights:{row_standardized:true,edge_count:raw.flat().filter(v=>v>0).length,isolates,invalid_edges:invalid,unmatched_edges:unmatched,self_loops_ignored:self},estimates:{coefficients:coef,spatial_parameter:par,sigma_squared:sigma2,log_likelihood:ll,aic,bic,log_abs_determinant:ld,effects},diagnostics:{rss:fit.rss,optimizer:'golden-section profile likelihood on [-0.95,0.95]',standard_errors:'Not implemented',endogeneity:'SAR/SDM model Wy structurally; exogeneity of X is assumed and not tested.'},notes:['Single cross-section and one covariate plus intercept.','No standard errors, confidence intervals, or hypothesis tests.','SAR and SDM impacts are average direct, indirect, and total effects.','SEM does not include structural spillovers from X.','Gaussian ML assumptions and W specification require independent validation.','No causal interpretation without a credible identification strategy.']};
+ $('srN').textContent=n;$('srRho').textContent=par.toFixed(4);$('srAic').textContent=aic.toFixed(2);$('srBic').textContent=bic.toFixed(2);$('srBody').innerHTML=out.map(r=>'<tr><td>'+rateEscape(r[0])+'</td><td>'+rateEscape(r[1])+'</td><td>'+rateEscape(r[2])+'</td></tr>').join('');
+ $('srMessage').textContent=kind+' Gaussian ML selesai. LogLik '+ll.toFixed(4)+'; AIC '+aic.toFixed(3)+'; BIC '+bic.toFixed(3)+'. Inferensi standard error/CI belum tersedia; validasi silang sebelum publikasi.';$('exportSpatialRegression').disabled=false;
+}
+$('runSpatialRegression').addEventListener('click',runSpatialRegression);
+$('exportSpatialRegression').addEventListener('click',()=>{if(lastSpatialRegression)download(JSON.stringify(lastSpatialRegression,null,2),'criminology-spatial-regression-results.json','application/json');});
 let spatialWeightTable=null,lastMoran=null;
 function populateSpatialDataSelectors(){
  const defs=[['swRegion','Pilih wilayah',false],['swValue','Pilih variabel numerik',true],['swPeriod','Tidak difilter',false]];
+ const modelDefs=[['srY','Pilih outcome'],['srX','Pilih kovariat']];modelDefs.forEach(([id,placeholder])=>{const el=$(id),old=el.value;el.innerHTML='<option value="">'+placeholder+'</option>';headers.forEach((h,j)=>{const vals=rows.map(r=>(r[j]??'').trim()).filter(v=>v!=='');if(!vals.length||vals.some(v=>numeric(v)===null))return;const o=document.createElement('option');o.value=h;o.textContent=h;el.appendChild(o);});if([...el.options].some(o=>o.value===old))el.value=old;});
  defs.forEach(([id,placeholder,num])=>{const el=$(id),old=el.value;el.innerHTML='<option value="">'+placeholder+'</option>';headers.forEach((h,j)=>{const v=rows.map(r=>(r[j]??'').trim()).filter(x=>x!=='');if(num&&(!v.length||v.some(x=>numeric(x)===null)))return;const o=document.createElement('option');o.value=h;o.textContent=h;el.appendChild(o);});if([...el.options].some(o=>o.value===old))el.value=old;});
 }
 $('swFile').addEventListener('change',async e=>{
